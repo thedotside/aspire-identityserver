@@ -81,13 +81,20 @@ public sealed class AppFixture : IAsyncInitializer, IAsyncDisposable
             )
             .WithSimulatedMfa("222222", "urn:sample:loa:mfa");
         var legacy = builder.AddIdentityServer("idp-legacy", options =>
-            options.AcceptTokenEndpointAudience = true
+            options.StrictClientAssertionAudienceValidation = false
         );
         legacy.AddApiResource("legacy-api").WithScopes("legacy.read");
         legacy
             .AddClientCredentialsClient("legacy-worker")
             .WithGeneratedBase64PrivateKeyJwt()
             .WithScopes("legacy.read");
+        // A sign-up form whose name field gives the display name.
+        legacy.WithSignUp("name", "email");
+        legacy
+            .AddAuthorizationCodeClient("legacy-web")
+            .RequirePkce()
+            .WithScopes("openid", "profile", "email")
+            .WithRedirectUri(legacy.GetEndpoint("https"), "/signin");
         Servers = builder.Resources.OfType<IdentityServerResource>().ToList();
         App = await builder.BuildAsync(timeout.Token);
         await App.StartAsync(timeout.Token);
