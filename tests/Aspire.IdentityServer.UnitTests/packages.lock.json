@@ -31,15 +31,15 @@
       },
       "TUnit": {
         "type": "Direct",
-        "requested": "[1.87.12, )",
-        "resolved": "1.87.12",
-        "contentHash": "Cpxs5iyO0FTr0hyASceK8kl53E9GGUw3SK1QmD3pprTpkqTqvM+iyzlqD/SMe4+8CbP6ZpQw4R+MaoZ2oY14qQ==",
+        "requested": "[1.88.1, )",
+        "resolved": "1.88.1",
+        "contentHash": "UqDMCndW3QMP/K70JfWgUS5u8FmovQG1grIWIwB0Joskfty2FykGOEqbGD788qbk1I0BSrogJ9AGkC7P7YlE7A==",
         "dependencies": {
           "Microsoft.Testing.Extensions.CodeCoverage": "18.12.0",
           "Microsoft.Testing.Extensions.Telemetry": "2.5.3",
           "Microsoft.Testing.Extensions.TrxReport": "2.5.3",
-          "TUnit.Assertions": "1.87.12",
-          "TUnit.Engine": "1.87.12"
+          "TUnit.Assertions": "1.88.1",
+          "TUnit.Engine": "1.88.1"
         }
       },
       "AspNetCore.HealthChecks.Uris": {
@@ -911,23 +911,23 @@
       },
       "TUnit.Assertions": {
         "type": "Transitive",
-        "resolved": "1.87.12",
-        "contentHash": "jyPHuEj+d5Ba6+ZWzzptfn9blTLRCDaj6yUPUEFvRk0jH3XdKRr7w/4JrBliFlNnzNFoFwYp/LnRFsT28EL7+g=="
+        "resolved": "1.88.1",
+        "contentHash": "7KrRU+khcL1QTJ/xmXjZvlce636SoaYxBd+zM0hm2UAb3iZMpPlkvzhbwQWMPuLkS6VzJ9A/wZcs+veh/7XYoA=="
       },
       "TUnit.Core": {
         "type": "Transitive",
-        "resolved": "1.87.12",
-        "contentHash": "++7fLI7pTnFbdchOkcJ4siVRtcRpTqyS+XjjWO+zPeL1yZ05xjpcloFzNe0tz7+BuZCAbQ6JyVh1hzb9GH7lNQ=="
+        "resolved": "1.88.1",
+        "contentHash": "FcRXLT2B+Q+zdRX3ar5PMVpWl8fWX+2CAGkSySuv6/AmanG03Kezogt6zz4zUbI2bF8fHu8ca+5dUaGqpGoy3Q=="
       },
       "TUnit.Engine": {
         "type": "Transitive",
-        "resolved": "1.87.12",
-        "contentHash": "M7FaSxa5A/kFD5xOZSkKtxtZFCIKbd0wZd9S+U7g98aspeeeM9zlCFBJTT47bOa8s79cMWtuY5RbtQ9ORA9kGQ==",
+        "resolved": "1.88.1",
+        "contentHash": "HjGWMbixxJO6fUSzWP+Rq2KFTlSwvqSDFvweb5XhF6kgGob3uo9ZcDz1akolXPCm+sZ2GPCy5lV6YQ/9LzMeCA==",
         "dependencies": {
           "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3",
           "Microsoft.Testing.Platform": "2.5.3",
           "Microsoft.Testing.Platform.MSBuild": "2.5.3",
-          "TUnit.Core": "1.87.12"
+          "TUnit.Core": "1.88.1"
         }
       },
       "YamlDotNet": {
@@ -940,7 +940,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, )",
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.2.0, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.4.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -955,7 +955,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.2.0, )"
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.4.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Runtime": {
@@ -1144,15 +1144,15 @@
       },
       "TUnit": {
         "type": "Direct",
-        "requested": "[1.87.12, )",
-        "resolved": "1.87.12",
-        "contentHash": "Cpxs5iyO0FTr0hyASceK8kl53E9GGUw3SK1QmD3pprTpkqTqvM+iyzlqD/SMe4+8CbP6ZpQw4R+MaoZ2oY14qQ==",
+        "requested": "[1.88.1, )",
+        "resolved": "1.88.1",
+        "contentHash": "UqDMCndW3QMP/K70JfWgUS5u8FmovQG1grIWIwB0Joskfty2FykGOEqbGD788qbk1I0BSrogJ9AGkC7P7YlE7A==",
         "dependencies": {
           "Microsoft.Testing.Extensions.CodeCoverage": "18.12.0",
           "Microsoft.Testing.Extensions.Telemetry": "2.5.3",
           "Microsoft.Testing.Extensions.TrxReport": "2.5.3",
-          "TUnit.Assertions": "1.87.12",
-          "TUnit.Engine": "1.87.12"
+          "TUnit.Assertions": "1.88.1",
+          "TUnit.Engine": "1.88.1"
         }
       },
       "AspNetCore.HealthChecks.Uris": {
@@ -1869,23 +1869,23 @@
       },
       "TUnit.Assertions": {
         "type": "Transitive",
-        "resolved": "1.87.12",
-        "contentHash": "jyPHuEj+d5Ba6+ZWzzptfn9blTLRCDaj6yUPUEFvRk0jH3XdKRr7w/4JrBliFlNnzNFoFwYp/LnRFsT28EL7+g=="
+        "resolved": "1.88.1",
+        "contentHash": "7KrRU+khcL1QTJ/xmXjZvlce636SoaYxBd+zM0hm2UAb3iZMpPlkvzhbwQWMPuLkS6VzJ9A/wZcs+veh/7XYoA=="
       },
       "TUnit.Core": {
         "type": "Transitive",
-        "resolved": "1.87.12",
-        "contentHash": "++7fLI7pTnFbdchOkcJ4siVRtcRpTqyS+XjjWO+zPeL1yZ05xjpcloFzNe0tz7+BuZCAbQ6JyVh1hzb9GH7lNQ=="
+        "resolved": "1.88.1",
+        "contentHash": "FcRXLT2B+Q+zdRX3ar5PMVpWl8fWX+2CAGkSySuv6/AmanG03Kezogt6zz4zUbI2bF8fHu8ca+5dUaGqpGoy3Q=="
       },
       "TUnit.Engine": {
         "type": "Transitive",
-        "resolved": "1.87.12",
-        "contentHash": "M7FaSxa5A/kFD5xOZSkKtxtZFCIKbd0wZd9S+U7g98aspeeeM9zlCFBJTT47bOa8s79cMWtuY5RbtQ9ORA9kGQ==",
+        "resolved": "1.88.1",
+        "contentHash": "HjGWMbixxJO6fUSzWP+Rq2KFTlSwvqSDFvweb5XhF6kgGob3uo9ZcDz1akolXPCm+sZ2GPCy5lV6YQ/9LzMeCA==",
         "dependencies": {
           "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3",
           "Microsoft.Testing.Platform": "2.5.3",
           "Microsoft.Testing.Platform.MSBuild": "2.5.3",
-          "TUnit.Core": "1.87.12"
+          "TUnit.Core": "1.88.1"
         }
       },
       "YamlDotNet": {
@@ -1898,7 +1898,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.2.0, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.4.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -1913,7 +1913,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.2.0, )"
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.4.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Runtime": {
