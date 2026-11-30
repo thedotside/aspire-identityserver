@@ -1,5 +1,7 @@
 # Changelog
 
+## 11.5.0 - Unreleased
+
 ## 11.4.0 - 2026-11-30
 
 - The web sample returns a cancelled sign-in (`access_denied`) to its home page with `AccessDeniedPath = "/"`, and the integration guide shows how. `AddIdentityServerOpenIdConnect` leaves this path to the application: a fixed path would start the sign-in again on a page that requires it, for example under a `FallbackPolicy`.
