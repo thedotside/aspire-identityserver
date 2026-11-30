@@ -940,7 +940,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, )",
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.4.0, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.5.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -955,7 +955,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.4.0, )"
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.5.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Runtime": {
@@ -1898,7 +1898,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.4.0, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.5.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -1913,7 +1913,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.4.0, )"
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.5.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Runtime": {
