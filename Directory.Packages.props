@@ -10,7 +10,7 @@
     <PackageVersion Include="Duende.IdentityServer" Version="8.1.0" />
     <PackageVersion
       Include="Microsoft.AspNetCore.Authentication.OpenIdConnect"
-      Version="10.0.15"
+      Version="10.0.16"
       Condition="'$(TargetFramework)' != 'net11.0'"
     />
     <PackageVersion
@@ -20,7 +20,7 @@
     />
     <PackageVersion
       Include="Microsoft.AspNetCore.Authentication.JwtBearer"
-      Version="10.0.15"
+      Version="10.0.16"
       Condition="'$(TargetFramework)' != 'net11.0'"
     />
     <PackageVersion
