@@ -31,24 +31,24 @@
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageVersion
       Include="Microsoft.Extensions.Http"
-      Version="10.0.15"
+      Version="10.0.16"
       Condition="'$(TargetFramework)' != 'net11.0'"
     />
     <PackageVersion
       Include="Microsoft.Extensions.Http"
-      Version="11.0.0"
+      Version="11.0.1"
       Condition="'$(TargetFramework)' == 'net11.0'"
     />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.1" />
     <PackageVersion
       Include="Microsoft.Extensions.Options.ConfigurationExtensions"
-      Version="10.0.15"
+      Version="10.0.16"
       Condition="'$(TargetFramework)' != 'net11.0'"
     />
     <PackageVersion
       Include="Microsoft.Extensions.Options.ConfigurationExtensions"
-      Version="11.0.0"
+      Version="11.0.1"
       Condition="'$(TargetFramework)' == 'net11.0'"
     />
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
