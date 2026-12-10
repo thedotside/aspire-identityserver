@@ -25,6 +25,7 @@ internal sealed class TokenExchangeGrantValidator(
     {
         context.Result = new GrantValidationResult(TokenRequestErrors.InvalidRequest);
         var raw = context.Request.Raw;
+        var audiences = raw.GetValues("audience");
         // This implementation deliberately supports one access-token subject and target.
         if (
             raw.GetValues("subject_token") is not { Length: 1 } subjects
@@ -32,8 +33,10 @@ internal sealed class TokenExchangeGrantValidator(
             || subjects[0].Length > 16384
             || raw.GetValues("subject_token_type") is not { Length: 1 } subjectTypes
             || !string.Equals(subjectTypes[0], AccessTokenType, StringComparison.Ordinal)
-            || raw.GetValues("audience") is not { Length: 1 } audiences
-            || string.IsNullOrWhiteSpace(audiences[0])
+            || (
+                audiences is not null
+                && (audiences.Length != 1 || string.IsNullOrWhiteSpace(audiences[0]))
+            )
             || raw["actor_token"] is not null
             || raw["actor_token_type"] is not null
             || raw["resource"] is not null
@@ -65,11 +68,15 @@ internal sealed class TokenExchangeGrantValidator(
         if (!foreign && user?.IsActive != true)
             return;
 
+        // An omitted target can only select the single API Duende would issue for these scopes.
+        var resources = context.Request.ValidatedResources.Resources.ApiResources;
+        var audience = audiences?[0] ?? (resources.Count == 1 ? resources.Single().Name : null);
         // RFC 8693 section 2.2.2: an audience that no policy of this client allows is a target
         // error. A known audience with an unexpected source token stays invalid_grant.
         if (
-            !client.TokenExchanges.Any(p =>
-                string.Equals(p.Audience, audiences[0], StringComparison.Ordinal)
+            audience is null
+            || !client.TokenExchanges.Any(p =>
+                string.Equals(p.Audience, audience, StringComparison.Ordinal)
             )
         )
         {
@@ -80,7 +87,7 @@ internal sealed class TokenExchangeGrantValidator(
         // another provider never matches.
         var policy = client.TokenExchanges.SingleOrDefault(p =>
             string.Equals(p.SubjectClientId, source.ClientId, StringComparison.Ordinal)
-            && string.Equals(p.Audience, audiences[0], StringComparison.Ordinal)
+            && string.Equals(p.Audience, audience, StringComparison.Ordinal)
             && string.Equals(p.SubjectIssuer, foreign ? issuer : null, StringComparison.Ordinal)
         );
         if (
@@ -108,11 +115,7 @@ internal sealed class TokenExchangeGrantValidator(
         var api = configuration.Apis.Single(a =>
             string.Equals(a.Audience, policy.Audience, StringComparison.Ordinal)
         );
-        if (
-            context.Request.ValidatedResources.Resources.ApiResources.Any(a =>
-                !string.Equals(a.Name, policy.Audience, StringComparison.Ordinal)
-            )
-        )
+        if (resources.Any(a => !string.Equals(a.Name, policy.Audience, StringComparison.Ordinal)))
             return;
         context.Result = new GrantValidationResult(TokenRequestErrors.InvalidScope);
         var requestedScopes = context.Request.RequestedScopes?.ToArray() ?? [];

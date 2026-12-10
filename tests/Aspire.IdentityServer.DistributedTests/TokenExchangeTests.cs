@@ -154,12 +154,44 @@ public sealed class TokenExchangeTests(AppFixture fixture)
     }
 
     [Test]
+    [Arguments("unrelated.read", true)]
+    [Arguments("orders.read", false)]
+    [Arguments("orders.read unrelated.read", false)]
+    public async Task Omitted_audience_requires_a_single_authorized_api(string scope, bool allowed)
+    {
+        var source = await UserTokens(scope: "openid orders.read unrelated.read");
+        var client = await fixture.Client("idp-a", "unrelated-worker");
+        client.TokenExchangeAudience = null;
+        using var request = TokenExchange.CreateRequest(
+            client,
+            client.Authority + "/connect/token",
+            source.GetProperty("access_token").GetString()!,
+            scope: scope
+        );
+        var form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync());
+        await Assert.That(form.ContainsKey("audience")).IsFalse();
+        using var http = fixture.App.CreateHttpClient("idp-a", "https");
+        using var response = await http.SendAsync(request);
+        if (!allowed)
+        {
+            await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+            await Assert.That(await ProtocolTests.Error(response)).IsEqualTo("invalid_target");
+            return;
+        }
+
+        response.EnsureSuccessStatusCode();
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var token = new JsonWebToken(payload.GetProperty("access_token").GetString()!);
+        await Assert.That(token.Audiences.ToArray()).IsEquivalentTo(["unrelated-api"]);
+        await Assert.That(ProtocolTests.ScopeClaim(token)).IsEqualTo("unrelated.read");
+    }
+
+    [Test]
     [Arguments("missing-subject", "invalid_request")]
     [Arguments("id-token-type", "invalid_request")]
     [Arguments("issued-id-token", "invalid_request")]
     [Arguments("actor-token", "invalid_request")]
     [Arguments("resource", "invalid_target")]
-    [Arguments("missing-audience", "invalid_request")]
     [Arguments("wrong-audience", "invalid_target")]
     [Arguments("malformed", "invalid_grant")]
     [Arguments("tampered", "invalid_grant")]
@@ -187,9 +219,6 @@ public sealed class TokenExchangeTests(AppFixture fixture)
                 break;
             case "resource":
                 fields["resource"] = "https://untrusted.example";
-                break;
-            case "missing-audience":
-                fields.Remove("audience");
                 break;
             case "wrong-audience":
                 fields["audience"] = "orders-api-b";

@@ -38,12 +38,17 @@ public sealed class AppFixture : IAsyncInitializer, IAsyncDisposable
                 .Single(s => string.Equals(s.Name, "idp-a", StringComparison.Ordinal))
         );
         // The same requested identity scope works independently of the selected API audience.
-        provider.AddApiResource("unrelated-api").WithScopes("unrelated.read");
-        provider
+        var unrelatedApi = provider.AddApiResource("unrelated-api").WithScopes("unrelated.read");
+        var web = provider
             .Resource.RegisteredClients.Single(c =>
                 string.Equals(c.ClientId, "web", StringComparison.Ordinal)
             )
             .WithScopes("unrelated.read");
+        provider
+            .AddClientCredentialsClient("unrelated-worker")
+            .WithGeneratedPrivateKeyJwt()
+            .WithScopes("orders.read", "unrelated.read")
+            .WithTokenExchangeFrom(web, unrelatedApi);
         using (var rsa = RSA.Create(2048))
         {
             var value = TestKeys.Encode(rsa, "fixture-key");
