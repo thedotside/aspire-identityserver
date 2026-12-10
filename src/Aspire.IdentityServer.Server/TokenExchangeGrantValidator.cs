@@ -14,7 +14,8 @@ internal sealed class TokenExchangeGrantValidator(
     ServerConfiguration configuration,
     TestUserStore users,
     ForeignIssuerKeys foreignKeys,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    TokenExchangeOutput output
 ) : IExtensionGrantValidator
 {
     internal const string GrantTypeValue = "urn:ietf:params:oauth:grant-type:token-exchange";
@@ -144,14 +145,14 @@ internal sealed class TokenExchangeGrantValidator(
         context.Request.AccessTokenLifetime = (int)
             Math.Min(context.Request.AccessTokenLifetime, remaining);
         var allowed = policy.UserClaims.ToHashSet(StringComparer.Ordinal);
-        List<Claim> transferred;
+        IEnumerable<Claim> profile;
         string subject;
         string identityProvider;
         if (foreign)
         {
             // No local account: the selected claims come from the validated source token, and
             // the local subject is qualified by the source provider, never matched by name.
-            transferred = source.Claims.Where(c => allowed.Contains(c.Type)).ToList();
+            profile = source.Claims;
             subject = $"{policy.SubjectProvider}|{source.Subject}";
             identityProvider = policy.SubjectProvider!;
         }
@@ -159,13 +160,31 @@ internal sealed class TokenExchangeGrantValidator(
         {
             // The local test-user profile is authoritative for optional user data. The subject
             // itself is always obtained from the cryptographically validated source token.
-            transferred = user!.Claims.Where(c => allowed.Contains(c.Type)).ToList();
+            profile = user!.Claims;
             subject = source.Subject;
             identityProvider = source.IdentityProvider;
         }
-        transferred.Add(
-            new Claim("act", JsonSerializer.Serialize(new { sub = client.ClientId }), "JSON")
-        );
+        var transferred = profile.Where(c => allowed.Contains(c.Type)).ToList();
+        var actor = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (policy.ActorClaims.Count == 0)
+            actor.Add("sub", client.ClientId);
+        else
+            foreach (var mapping in policy.ActorClaims)
+            {
+                if (string.Equals(mapping.Source, "sub", StringComparison.Ordinal))
+                {
+                    actor.Add(mapping.Destination, subject);
+                    continue;
+                }
+
+                var values = profile
+                    .Where(c => string.Equals(c.Type, mapping.Source, StringComparison.Ordinal))
+                    .Select(c => c.Value)
+                    .ToArray();
+                if (values.Length > 0)
+                    actor.Add(mapping.Destination, values.Length == 1 ? values[0] : values);
+            }
+        transferred.Add(new Claim("act", JsonSerializer.Serialize(actor), "JSON"));
         // Like amr, the level reached at sign-in follows the user: Duende issues the acr of the
         // subject. It is a protocol claim, outside the user claims that the policy selects.
         if (source.AuthenticationContextClass is { } level)
@@ -179,6 +198,7 @@ internal sealed class TokenExchangeGrantValidator(
             IdentityProvider = identityProvider,
             AdditionalClaims = transferred,
         }.CreatePrincipal();
+        output.OmitSubject = policy.OmitSubject;
         context.Result = new GrantValidationResult(
             principal,
             new Dictionary<string, object>(StringComparer.Ordinal)

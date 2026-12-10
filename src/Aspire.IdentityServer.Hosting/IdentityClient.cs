@@ -191,6 +191,56 @@ public sealed class IdentityClient
         IdentityApiResource api,
         TokenExchangeScopes scopes,
         params string[] userClaims
+    ) => AddTokenExchangePolicy(subjectClient, api, scopes, userClaims, [], omitSubject: false);
+
+    /// <summary>
+    /// Allows an exchange that emits a provider-specific <c>act</c> object instead of the
+    /// default machine actor. Each entry maps a source user claim (or <c>sub</c>) to a literal
+    /// JSON property name. <paramref name="omitSubject" /> omits the top-level <c>sub</c>
+    /// and requires a mapping for it. Top-level profile claims are still selected separately.
+    /// </summary>
+    public IdentityClient WithTokenExchangeFrom(
+        IdentityClient subjectClient,
+        IdentityApiResource api,
+        IReadOnlyDictionary<string, string> actorClaims,
+        bool omitSubject,
+        TokenExchangeScopes scopes = TokenExchangeScopes.FromSubjectToken,
+        params string[] userClaims
+    )
+    {
+        ArgumentNullException.ThrowIfNull(actorClaims);
+        var mappings = actorClaims.ToArray();
+        if (
+            mappings.Length == 0
+            || mappings.Any(m => !TokenExchangeClaims.IsActorClaimMapping(m.Key, m.Value))
+            || mappings.Select(m => m.Value).Distinct(StringComparer.Ordinal).Count()
+                != mappings.Length
+            || (
+                omitSubject
+                && !mappings.Any(m => string.Equals(m.Key, "sub", StringComparison.Ordinal))
+            )
+        )
+            throw new ArgumentException(
+                "Map user claims or sub to distinct actor properties. Omitting the subject requires a sub mapping.",
+                nameof(actorClaims)
+            );
+        return AddTokenExchangePolicy(
+            subjectClient,
+            api,
+            scopes,
+            userClaims,
+            mappings,
+            omitSubject
+        );
+    }
+
+    private IdentityClient AddTokenExchangePolicy(
+        IdentityClient subjectClient,
+        IdentityApiResource api,
+        TokenExchangeScopes scopes,
+        string[] userClaims,
+        IReadOnlyList<KeyValuePair<string, string>> actorClaims,
+        bool omitSubject
     )
     {
         ArgumentNullException.ThrowIfNull(subjectClient);
@@ -230,7 +280,9 @@ public sealed class IdentityClient
                 subjectClient,
                 api,
                 scopes,
-                userClaims.Distinct(StringComparer.Ordinal).ToArray()
+                userClaims.Distinct(StringComparer.Ordinal).ToArray(),
+                actorClaims,
+                omitSubject
             )
         );
         return this;
@@ -512,7 +564,9 @@ internal sealed record TokenExchangePolicy(
     IdentityClient SubjectClient,
     IdentityApiResource Api,
     TokenExchangeScopes Scopes,
-    IReadOnlyList<string> UserClaims
+    IReadOnlyList<string> UserClaims,
+    IReadOnlyList<KeyValuePair<string, string>> ActorClaims,
+    bool OmitSubject
 );
 
 /// <summary>Where a token exchange takes the scopes it may grant.</summary>

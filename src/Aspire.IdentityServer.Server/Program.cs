@@ -5,6 +5,7 @@ using Aspire.IdentityServer.Server;
 using Duende.IdentityServer;
 using Duende.IdentityServer.Models;
 using Duende.IdentityServer.ResponseHandling;
+using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Test;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -72,6 +73,28 @@ internal static class ServerProgram
         )
             throw new InvalidOperationException(
                 "Each token exchange policy needs FromSubjectToken or FromMachineClient scopes."
+            );
+
+        if (
+            config
+                .Clients.SelectMany(c => c.TokenExchanges)
+                .Any(p =>
+                    p.ActorClaims.Any(m =>
+                        !TokenExchangeClaims.IsActorClaimMapping(m.Source, m.Destination)
+                    )
+                    || p.ActorClaims.Select(m => m.Destination)
+                        .Distinct(StringComparer.Ordinal)
+                        .Count() != p.ActorClaims.Count
+                    || (
+                        p.OmitSubject
+                        && !p.ActorClaims.Any(m =>
+                            string.Equals(m.Source, "sub", StringComparison.Ordinal)
+                        )
+                    )
+                )
+        )
+            throw new InvalidOperationException(
+                "Invalid actor claim mapping in token exchange configuration."
             );
 
         if (
@@ -264,6 +287,10 @@ internal static class ServerProgram
             // Only a form-declaring provider supports prompt=create; this refuses it without openid.
             .AddCustomAuthorizeRequestValidator<CreatePromptValidator>()
             .AddSigningCredential(SigningKey(config), SecurityAlgorithms.RsaSha256);
+        builder.Services.AddScoped<TokenExchangeOutput>();
+        builder.Services.Replace(
+            ServiceDescriptor.Transient<IClaimsService, TokenExchangeClaimsService>()
+        );
         // The sign-up page adds accounts while requests read them: each request resolves the
         // store of the current snapshot, from the sign-in page to the profile service. A singleton
         // must take LocalAccounts, never TestUserStore: it would keep the snapshot of its creation.

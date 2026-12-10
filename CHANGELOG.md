@@ -2,6 +2,12 @@
 
 ## 11.6.0 - Unreleased
 
+- An exchange policy can map selected user claims to literal JSON keys inside `act` and omit the top-level `sub` to match another provider's token shape. The default exchange is unchanged.
+
+### Breaking changes
+
+- Hosting and Runtime share configuration contract 7 (token exchange claim mapping): use the same package versions.
+
 ## 11.5.0 - 2026-12-10
 
 - Token exchange accepts requests without `audience` when the validated scopes resolve to a single API allowed by the exchange policy. The client helper omits the field when no explicit or projected audience is set. The client assertion audience is unchanged.

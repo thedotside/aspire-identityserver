@@ -5,6 +5,6 @@ namespace Aspire.IdentityServer;
 // packages then fails at start instead of misreading its configuration.
 internal static class RuntimeContract
 {
-    internal const int Version = 6;
+    internal const int Version = 7;
     internal const string EnvironmentVariable = "IdentityServer__ContractVersion";
 }
