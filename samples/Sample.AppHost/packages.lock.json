@@ -797,7 +797,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.5.0, )"
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.6.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Runtime": {
@@ -1604,7 +1604,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.5.0, )"
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.6.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Runtime": {

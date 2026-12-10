@@ -185,7 +185,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, )",
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.5.0, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.6.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -459,7 +459,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )",
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.5.0, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.6.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
