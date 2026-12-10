@@ -68,6 +68,6 @@
     <PackageVersion Include="TUnit" Version="1.90.6" />
   </ItemGroup>
   <ItemGroup>
-    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.346" PrivateAssets="all" />
+    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.350" PrivateAssets="all" />
   </ItemGroup>
 </Project>
