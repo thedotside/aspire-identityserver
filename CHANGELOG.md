@@ -1,5 +1,7 @@
 # Changelog
 
+## 11.6.0 - Unreleased
+
 ## 11.5.0 - 2026-12-10
 
 - Token exchange accepts requests without `audience` when the validated scopes resolve to a single API allowed by the exchange policy. The client helper omits the field when no explicit or projected audience is set. The client assertion audience is unchanged.
