@@ -23,7 +23,9 @@ public static class TokenExchange
     /// <param name="client">The confidential machine client and its credentials.</param>
     /// <param name="tokenEndpoint">The HTTPS <c>token_endpoint</c> of the provider.</param>
     /// <param name="subjectToken">The user access token to exchange.</param>
-    /// <param name="audience">The target API; defaults to the client's projected exchange audience.</param>
+    /// <param name="audience">
+    /// The target API; defaults to the projected exchange audience, or is omitted if neither is set.
+    /// </param>
     /// <param name="scope">The requested scopes; defaults to the client's projected scopes.</param>
     /// <param name="issuer">
     /// The provider's issuer identifier, the audience of a private_key_jwt assertion. Defaults to
@@ -41,17 +43,20 @@ public static class TokenExchange
         ArgumentNullException.ThrowIfNull(client);
         ArgumentException.ThrowIfNullOrWhiteSpace(client.ClientId, nameof(client));
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectToken);
-        audience ??= client.TokenExchangeAudience;
-        ArgumentException.ThrowIfNullOrWhiteSpace(audience);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["grant_type"] = GrantType,
             ["subject_token"] = subjectToken,
             ["subject_token_type"] = AccessTokenType,
             ["requested_token_type"] = AccessTokenType,
-            ["audience"] = audience,
             ["scope"] = scope ?? client.Scopes,
         };
+        audience ??= client.TokenExchangeAudience;
+        if (audience is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(audience);
+            fields["audience"] = audience;
+        }
         return TokenRequests.Create(client, tokenEndpoint, fields, issuer, "Token exchange");
     }
 }

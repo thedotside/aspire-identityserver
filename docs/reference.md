@@ -157,7 +157,7 @@ Avec `PrivateKeyBase64`, le helper importe directement les composants validés d
 | --- | --- |
 | `TokenExchangeHandlerOptions.SubjectTokenProvider` | Callback `Func<IServiceProvider, HttpRequestMessage, CancellationToken, ValueTask<string?>>`, appelé pour chaque requête. Sans callback, le jeton vient de `request.Options`. |
 | `TokenExchange.SubjectTokenKey` | Clé `HttpRequestOptionsKey<string>` permettant de fournir le jeton utilisateur à une requête. |
-| `TokenExchangeHandlerOptions.Audience` | Audience explicite ; sinon audience projetée. |
+| `TokenExchangeHandlerOptions.Audience` | Audience explicite ; sinon audience projetée. Si aucune n'est définie, le paramètre est omis. |
 | `TokenExchangeHandlerOptions.AllowedOrigins` | Origines (schéma, hôte, port) autorisées à recevoir le jeton échangé. Vide par défaut : toute adresse HTTPS du client nommé. |
 | `TokenExchangeHandlerOptions.BackchannelTimeout` | Budget de la découverte et de l'échange, tentatives comprises ; 30 s par défaut. Dépassé : `TimeoutException`. |
 | `TokenExchangeHandlerOptions.Scope` | Scopes explicites ; sinon scopes projetés. |

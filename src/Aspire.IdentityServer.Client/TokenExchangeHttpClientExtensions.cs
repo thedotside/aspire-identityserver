@@ -20,7 +20,10 @@ public sealed class TokenExchangeHandlerOptions
         ValueTask<string?>
     >? SubjectTokenProvider { get; set; }
 
-    /// <summary>The requested audience; defaults to <see cref="IdentityClientOptions.TokenExchangeAudience" />.</summary>
+    /// <summary>
+    /// The requested audience; defaults to <see cref="IdentityClientOptions.TokenExchangeAudience" />,
+    /// or is omitted if neither is set.
+    /// </summary>
     public string? Audience { get; set; }
 
     /// <summary>The requested scopes; defaults to <see cref="IdentityClientOptions.Scopes" />.</summary>

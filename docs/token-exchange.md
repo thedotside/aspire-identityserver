@@ -92,7 +92,7 @@ La configuration de démarrage exige qu'un scope de l'API soit autorisé au clie
 
 Le consommateur reçoit les mêmes champs qu'un client machine normal : `Authority`, `ClientId`, `AuthenticationMethod`, `Scopes`, puis `PrivateKeyPem`/`KeyId`, `PrivateKeyBase64`/`KeyId` ou `ClientSecret`. La projection standard ajoute `TokenExchangeAudience` si toutes les règles sélectionnent la même API. Le helper réutilise cette valeur, sans recopier une audience dans le code consommateur. Les clés privées restent des paramètres secrets Aspire et l'autorité reste une référence différée d'endpoint. Voir le [contrat JWK Base64](jwk-base64.md).
 
-Si un client autorise plusieurs audiences différentes, le champ automatique est absent : passe l'audience voulue au helper. Le mapping personnalisé expose aussi `projection.TokenExchangeAudience("MaSection:Audience")` ; demander ce champ sans audience unique provoque une erreur explicite.
+Si un client autorise plusieurs audiences différentes, le champ automatique est absent. Tu peux passer l'audience voulue au helper ou laisser le fournisseur la déduire des scopes. Le mapping personnalisé expose aussi `projection.TokenExchangeAudience("MaSection:Audience")` ; demander ce champ sans audience unique provoque une erreur explicite.
 
 Le réglage supplémentaire est envoyé uniquement au processus fournisseur, sous le client machine correspondant :
 
@@ -239,7 +239,7 @@ Les scopes demandés doivent appartenir au client machine et à l'API, et, sauf 
 
 Si un scope demandé désigne plusieurs ressources API du même fournisseur, l'échange est refusé plutôt que d'émettre des audiences supplémentaires. Utilise des scopes distincts pour les API cibles dans cette V1.
 
-Une audience qu'aucune politique du client machine n'autorise renvoie `invalid_target`, comme le recommande la RFC 8693. Une audience autorisée avec un jeton source inattendu renvoie `invalid_grant`.
+Le formulaire peut omettre `audience`. Le fournisseur local déduit alors la cible des scopes validés : ils doivent désigner une seule API, autorisée par la politique d'échange. Si les scopes ne désignent aucune API, en désignent plusieurs ou si aucune politique du client n'autorise la cible, la réponse est `invalid_target`. Une audience autorisée avec un jeton source inattendu renvoie `invalid_grant`. L'audience de l'assertion `private_key_jwt` continue de désigner le fournisseur, pas l'API.
 
 Le fournisseur refuse les jetons mal signés, expirés, provenant d'un autre issuer, sans utilisateur actif, issus d'un client source non autorisé, ainsi que les ID tokens et les jetons purement machine. Il refuse aussi, en `invalid_grant`, un jeton lié à une clé par DPoP ou mTLS (claim `cnf`) : l'échange émettrait un jeton porteur sans preuve de possession. Les échanges en chaîne, `actor_token`, `resource`, plusieurs audiences et les types de jeton autres que l'access token sont exclus de cette V1. `subject_token` et `actor_token` sont masqués dans les journaux de requête Duende.
 
