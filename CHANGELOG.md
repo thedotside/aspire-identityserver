@@ -4,6 +4,8 @@
 
 - Token exchange accepts requests without `audience` when the validated scopes resolve to a single API allowed by the exchange policy. The client helper omits the field when no explicit or projected audience is set. The client assertion audience is unchanged.
 
+- An exchange policy can map selected user claims to literal JSON keys inside `act` and omit the top-level `sub` to match another provider's token shape. The default exchange is unchanged. This raises the Hosting/Runtime configuration contract to 7; use matching package versions.
+
 ## 11.4.0 - 2026-11-30
 
 - The web sample returns a cancelled sign-in (`access_denied`) to its home page with `AccessDeniedPath = "/"`, and the integration guide shows how. `AddIdentityServerOpenIdConnect` leaves this path to the application: a fixed path would start the sign-in again on a page that requires it, for example under a `FallbackPolicy`.

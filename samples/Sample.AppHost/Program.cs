@@ -94,6 +94,24 @@ var deviceWithSecret = idpA.AddClientCredentialsClient("device-secret")
     .WithScopes("orders.read", "orders.write")
     .WithTokenExchangeFrom(browserA, ordersA);
 
+// Reproduce a provider-specific output shape for API compatibility tests.
+idpA.AddClientCredentialsClient("mapped-exchange")
+    .WithGeneratedClientSecret()
+    .WithScopes("orders.read")
+    .WithTokenExchangeFrom(
+        browserA,
+        ordersA,
+        actorClaims: new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["sub"] = "sub:",
+            ["given_name"] = "given_name",
+            ["email"] = "email",
+            ["team"] = "teams",
+            ["nickname"] = "nickname",
+        },
+        omitSubject: true
+    );
+
 // Two providers: provider A's partner exchanges the access tokens of provider B's web users for
 // provider A's API. The trust is explicit and directional: provider B trusts nothing of A.
 idpA.AddClientCredentialsClient("partner")

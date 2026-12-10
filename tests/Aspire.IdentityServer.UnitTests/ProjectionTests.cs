@@ -105,6 +105,68 @@ public sealed class ProjectionTests
     }
 
     [Test]
+    [Arguments("scope", "scopes", false)]
+    [Arguments("given_name", "act", false)]
+    [Arguments("given_name", "name", true)]
+    public async Task Exchange_actor_mapping_rejects_reserved_claims_and_missing_subject_mapping(
+        string source,
+        string destination,
+        bool omitSubject
+    )
+    {
+        var builder = TestApp.CreateBuilder();
+        var server = builder.AddIdentityServer("actor-idp");
+        var browser = server.AddAuthorizationCodeClient("web");
+        var api = server.AddApiResource("orders");
+        var machine = server.AddClientCredentialsClient("device");
+        await Assert
+            .That(() =>
+                machine.WithTokenExchangeFrom(
+                    browser,
+                    api,
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        [source] = destination,
+                    },
+                    omitSubject
+                )
+            )
+            .ThrowsExactly<ArgumentException>();
+    }
+
+    [Test]
+    public async Task Exchange_actor_mapping_projects_the_literal_destination_and_rejects_collisions()
+    {
+        var builder = TestApp.CreateBuilder();
+        var server = builder.AddIdentityServer("actor-idp");
+        var browser = server
+            .AddAuthorizationCodeClient("web")
+            .WithScopes("openid", "read")
+            .WithRedirectUri(server.GetEndpoint("https"), "/callback");
+        var api = server.AddApiResource("orders").WithScopes("read");
+        var machine = server
+            .AddClientCredentialsClient("device")
+            .WithGeneratedClientSecret()
+            .WithScopes("read");
+        var mappings = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["sub"] = "sub:",
+            ["given_name"] = "sub:",
+        };
+        await Assert
+            .That(() => machine.WithTokenExchangeFrom(browser, api, mappings, omitSubject: true))
+            .ThrowsExactly<ArgumentException>();
+
+        mappings["given_name"] = "given_name";
+        machine.WithTokenExchangeFrom(browser, api, mappings, omitSubject: true);
+        var values = await Evaluate(server);
+        const string prefix = "IdentityServer__Clients__1__TokenExchanges__0";
+        await Assert.That(values[$"{prefix}__OmitSubject"]).IsEqualTo("true");
+        await Assert.That(values[$"{prefix}__ActorClaims__0__Source"]).IsEqualTo("sub");
+        await Assert.That(values[$"{prefix}__ActorClaims__0__Destination"]).IsEqualTo("sub:");
+    }
+
+    [Test]
     public async Task Token_exchange_keeps_the_target_api_local_and_refuses_wrong_client_types()
     {
         var builder = TestApp.CreateBuilder();

@@ -154,6 +154,52 @@ public sealed class TokenExchangeTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Exchange_can_emit_mapped_user_claims_only_inside_act()
+    {
+        var original = (await UserTokens()).GetProperty("access_token").GetString()!;
+        var source = new JsonWebToken(original);
+        var client = await fixture.Client("idp-a", "mapped-exchange");
+        using var response = await Exchange(client, original);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var accessToken = body.GetProperty("access_token").GetString()!;
+        var token = new JsonWebToken(accessToken);
+        foreach (var claim in new[] { "sub", "given_name", "email", "team", "member_of" })
+            await Assert.That(token.TryGetClaim(claim, out _)).IsFalse();
+        await Assert.That(token.GetClaim("client_id").Value).IsEqualTo(client.ClientId);
+        using var actor = JsonDocument.Parse(token.GetClaim("act").Value);
+        var mapped = actor.RootElement;
+        await Assert.That(mapped.GetProperty("sub:").GetString()).IsEqualTo(source.Subject);
+        await Assert.That(mapped.GetProperty("given_name").GetString()).IsEqualTo("Alice");
+        await Assert.That(mapped.GetProperty("email").GetString()).IsEqualTo("alice@example.test");
+        await Assert
+            .That(
+                mapped.GetProperty("teams").EnumerateArray().Select(v => v.GetString()!).ToArray()
+            )
+            .IsEquivalentTo(["sales", "support"]);
+        await Assert.That(mapped.TryGetProperty("sub", out _)).IsFalse();
+        await Assert.That(mapped.TryGetProperty("nickname", out _)).IsFalse();
+        await Assert.That(mapped.TryGetProperty("member_of", out _)).IsFalse();
+
+        using var api = fixture.App.CreateHttpClient("api", "https");
+        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            accessToken
+        );
+        using var accepted = await api.GetAsync("/orders/a");
+        accepted.EnsureSuccessStatusCode();
+        var orders = await accepted.Content.ReadFromJsonAsync<JsonElement>();
+        await Assert.That(orders.GetProperty("subject").ValueKind).IsEqualTo(JsonValueKind.Null);
+        using var apiActor = JsonDocument.Parse(orders.GetProperty("actor").GetString()!);
+        await Assert
+            .That(apiActor.RootElement.GetProperty("sub:").GetString())
+            .IsEqualTo(source.Subject);
+        await Assert
+            .That(apiActor.RootElement.GetProperty("given_name").GetString())
+            .IsEqualTo("Alice");
+    }
+
+    [Test]
     [Arguments("unrelated.read", true)]
     [Arguments("orders.read", false)]
     [Arguments("orders.read unrelated.read", false)]

@@ -542,6 +542,15 @@ public static class IdentityServerExtensions
                 environment[$"{policyPrefix}__Audience"] = policy.Api.Audience;
                 environment[$"{policyPrefix}__Scopes"] = policy.Scopes.ToString();
                 AddList(environment, $"{policyPrefix}__UserClaims", policy.UserClaims);
+                if (policy.OmitSubject)
+                    environment[$"{policyPrefix}__OmitSubject"] = "true";
+                for (var claimIndex = 0; claimIndex < policy.ActorClaims.Count; claimIndex++)
+                {
+                    var (source, destination) = policy.ActorClaims[claimIndex];
+                    var claimPrefix = $"{policyPrefix}__ActorClaims__{claimIndex}";
+                    environment[$"{claimPrefix}__Source"] = source;
+                    environment[$"{claimPrefix}__Destination"] = destination;
+                }
             }
             if (client.AccessTokenLifetimeSeconds is { } accessLifetime)
                 environment[$"{prefix}__AccessTokenLifetime"] = accessLifetime.ToString(

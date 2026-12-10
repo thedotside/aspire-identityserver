@@ -247,6 +247,29 @@ Un access token utilisateur peut servir à plusieurs échanges tant qu'il reste 
 
 Le [sample AppHost](../samples/Sample.AppHost/Program.cs) montre un client RSA autorisant `name` et un client avec secret sans claim utilisateur supplémentaire. Les [tests réels](../tests/Aspire.IdentityServer.DistributedTests/TokenExchangeTests.cs) couvrent les parcours PKCE, l'authentification du client machine, l'acceptation du jeton par l'API et les refus.
 
+## Reproduire le format `act` d'un autre fournisseur
+
+Par défaut, `act.sub` identifie le client machine et le `sub` de premier niveau identifie l'utilisateur. Si le fournisseur déployé utilise un format différent, la règle d'échange locale peut reproduire son objet `act` :
+
+```csharp
+worker.WithTokenExchangeFrom(
+    browser,
+    ordersApi,
+    actorClaims: new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["sub"] = "sub:",
+        ["given_name"] = "given_name",
+        ["email"] = "email",
+    },
+    omitSubject: true);
+```
+
+Les clés du dictionnaire sélectionnent les claims utilisateur ; ses valeurs sont les noms JSON exacts, ponctuation comprise. Cet exemple remplace l'objet `act` habituel par `{ "sub:": "idp:alice", "given_name": "Alice", "email": "alice@example.test" }` si les valeurs existent. Une valeur est une chaîne, plusieurs forment un tableau et une valeur absente est omise. Les claims de profil viennent du compte local ou du jeton source pour un échange entre deux IdP. Le mapping de `sub` utilise le même sujet que le jeton normal, qualifié par l'IdP source pour un échange entre deux IdP.
+
+`userClaims` reste la liste séparée des claims de profil émis au premier niveau. `client_id` identifie toujours le client machine authentifié. `omitSubject: true` exige un mapping de `sub` et retire le `sub` de premier niveau du JWT, pas du principal interne qui sert à valider l'échange. Utilise cette option uniquement pour reproduire un fournisseur qui omet ce claim : le profil [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html#section-2.2) l'exige.
+
+Dans l'API, lis `act` après validation du Bearer, puis accède à la propriété littérale (par exemple `JsonDocument.Parse(act.Value).RootElement.GetProperty("sub:")`). `FindFirst("given_name")` ne lit pas les propriétés imbriquées. Si l'application a besoin de normaliser ce format, fais-le dans le schéma qui valide les jetons de l'issuer attendu et ne copie que les propriétés dont l'application connaît le sens.
+
 ## Entre deux IdP
 
 Depuis `11.1.0`, un client machine de l'IdP1 peut échanger l'access token d'un utilisateur de l'IdP2. La politique, déclarée sur l'IdP1 avec un client source de l'IdP2, est la déclaration de confiance : directionnelle, inactive sans elle, jamais transitive. L'IdP2 ne reçoit aucune configuration et ne fait pas confiance à l'IdP1 en retour.

@@ -32,6 +32,12 @@ internal static class TokenExchangeClaims
         "token_type",
     };
 
+    internal static bool IsActorClaimMapping(string source, string destination) =>
+        (string.Equals(source, "sub", StringComparison.Ordinal) || IsUserClaim(source))
+        && (
+            string.Equals(destination, "sub", StringComparison.Ordinal) || IsUserClaim(destination)
+        );
+
     internal static bool IsUserClaim(string type) =>
         !string.IsNullOrWhiteSpace(type)
         && !type.Any(char.IsWhiteSpace)

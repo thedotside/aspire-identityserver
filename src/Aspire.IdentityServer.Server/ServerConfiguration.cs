@@ -52,9 +52,17 @@ internal sealed class TokenExchangeConfiguration
     /// <summary><c>FromSubjectToken</c> or <c>FromMachineClient</c>.</summary>
     public string Scopes { get; set; } = "";
     public List<string> UserClaims { get; set; } = [];
+    public List<ActorClaimMappingConfiguration> ActorClaims { get; set; } = [];
+    public bool OmitSubject { get; set; }
 
     public bool ScopesFromMachineClient =>
         string.Equals(Scopes, "FromMachineClient", StringComparison.Ordinal);
+}
+
+internal sealed class ActorClaimMappingConfiguration
+{
+    public string Source { get; set; } = "";
+    public string Destination { get; set; } = "";
 }
 
 internal sealed class ApiConfiguration
