@@ -1,8 +1,16 @@
 # Changelog
 
-## 11.5.0 - Unreleased
+## 11.5.0 - 2026-12-10
 
 - Token exchange accepts requests without `audience` when the validated scopes resolve to a single API allowed by the exchange policy. The client helper omits the field when no explicit or projected audience is set. The client assertion audience is unchanged.
+
+### Security
+
+- Require Microsoft.Bcl.Cryptography 10.0.16 in Client and Runtime to address [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg).
+
+### Dependencies
+
+- Update Duende IdentityServer to 8.1.0 and Microsoft.IdentityModel.JsonWebTokens to 8.25.0. The updated ASP.NET Core and Microsoft.Extensions packages use 10.0.16 or 11.0.1 according to the target framework.
 
 ## 11.4.0 - 2026-11-30
 
