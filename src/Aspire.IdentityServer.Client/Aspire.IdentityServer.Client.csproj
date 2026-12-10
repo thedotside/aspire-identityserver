@@ -14,6 +14,7 @@
   <ItemGroup>
     <Compile Include="../Shared/RsaJwk.cs" Link="RsaJwk.cs" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <InternalsVisibleTo Include="Aspire.IdentityServer.UnitTests" />
