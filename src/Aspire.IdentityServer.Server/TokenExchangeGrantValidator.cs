@@ -6,6 +6,7 @@ using Duende.IdentityServer.Models;
 using Duende.IdentityServer.Test;
 using Duende.IdentityServer.Validation;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Aspire.IdentityServer.Server;
 
@@ -165,26 +166,9 @@ internal sealed class TokenExchangeGrantValidator(
             identityProvider = source.IdentityProvider;
         }
         var transferred = profile.Where(c => allowed.Contains(c.Type)).ToList();
-        var actor = new Dictionary<string, object>(StringComparer.Ordinal);
-        if (policy.ActorClaims.Count == 0)
-            actor.Add("sub", client.ClientId);
-        else
-            foreach (var mapping in policy.ActorClaims)
-            {
-                if (string.Equals(mapping.Source, "sub", StringComparison.Ordinal))
-                {
-                    actor.Add(mapping.Destination, subject);
-                    continue;
-                }
-
-                var values = profile
-                    .Where(c => string.Equals(c.Type, mapping.Source, StringComparison.Ordinal))
-                    .Select(c => c.Value)
-                    .ToArray();
-                if (values.Length > 0)
-                    actor.Add(mapping.Destination, values.Length == 1 ? values[0] : values);
-            }
-        transferred.Add(new Claim("act", JsonSerializer.Serialize(actor), "JSON"));
+        transferred.Add(
+            new Claim("act", ActorJson(policy, source.EncodedToken, client.ClientId), "JSON")
+        );
         // Like amr, the level reached at sign-in follows the user: Duende issues the acr of the
         // subject. It is a protocol claim, outside the user claims that the policy selects.
         if (source.AuthenticationContextClass is { } level)
@@ -208,13 +192,32 @@ internal sealed class TokenExchangeGrantValidator(
         );
     }
 
+    private static string ActorJson(
+        TokenExchangeConfiguration policy,
+        string source,
+        string clientId
+    )
+    {
+        if (policy.ActorClaims.Count == 0)
+            return JsonSerializer.Serialize(new { sub = clientId });
+
+        // Copy the signed JSON values without flattening arrays or looking up missing profile claims.
+        var jwt = new JsonWebToken(source);
+        using var payload = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(jwt.EncodedPayload));
+        var actor = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var mapping in policy.ActorClaims)
+            if (payload.RootElement.TryGetProperty(mapping.Source, out var value))
+                actor.Add(mapping.Destination, value);
+        return JsonSerializer.Serialize(actor);
+    }
+
     /// <summary>A token of this provider: Duende validates its type, issuer, signature and lifetime.</summary>
     private async Task<Source?> LocalAsync(string token, CancellationToken ct)
     {
         var validated = await validator.ValidateAccessTokenAsync(token, null, ct);
         if (validated.IsError || validated.Jwt is null || validated.Claims is null)
             return null;
-        return Source.From(validated.Claims.ToList());
+        return Source.From(validated.Jwt, validated.Claims.ToList());
     }
 
     /// <summary>
@@ -236,7 +239,9 @@ internal sealed class TokenExchangeGrantValidator(
         )
             return null;
         var validated = await foreignKeys.ValidateAsync(token, issuer, ct);
-        return validated is null ? null : Source.From(validated.Claims.ToList());
+        return validated is null
+            ? null
+            : Source.From(validated.EncodedToken, validated.Claims.ToList());
     }
 
     private static string? UnverifiedIssuer(string token)
@@ -253,6 +258,7 @@ internal sealed class TokenExchangeGrantValidator(
 
     /// <summary>The facts of a validated source token that an exchange relies on.</summary>
     private sealed record Source(
+        string EncodedToken,
         string Subject,
         string ClientId,
         long Expiration,
@@ -265,7 +271,7 @@ internal sealed class TokenExchangeGrantValidator(
         string? AuthenticationContextClass
     )
     {
-        internal static Source? From(List<Claim> claims)
+        internal static Source? From(string encodedToken, List<Claim> claims)
         {
             var subject = SingleClaim(claims, "sub");
             var clientId = SingleClaim(claims, "client_id");
@@ -310,6 +316,7 @@ internal sealed class TokenExchangeGrantValidator(
             )
                 return null;
             return new Source(
+                encodedToken,
                 subject,
                 clientId,
                 expiration,

@@ -195,9 +195,11 @@ public sealed class IdentityClient
 
     /// <summary>
     /// Allows an exchange that emits a provider-specific <c>act</c> object instead of the
-    /// default machine actor. Each entry maps a source user claim (or <c>sub</c>) to a literal
-    /// JSON property name. <paramref name="omitSubject" /> omits the top-level <c>sub</c>
-    /// and requires a mapping for it. Top-level profile claims are still selected separately.
+    /// default machine actor. Each entry copies a claim from the validated source access token
+    /// to a literal JSON property name. The source can be <c>sub</c>, but the destination cannot.
+    /// <paramref name="omitSubject" /> omits the top-level <c>sub</c>, requires a mapping for it,
+    /// and emits the <c>aspire-token-exchange+jwt</c> header type. Top-level profile claims
+    /// are still selected separately.
     /// </summary>
     public IdentityClient WithTokenExchangeFrom(
         IdentityClient subjectClient,
@@ -221,7 +223,7 @@ public sealed class IdentityClient
             )
         )
             throw new ArgumentException(
-                "Map user claims or sub to distinct actor properties. Omitting the subject requires a sub mapping.",
+                "Map user claims or sub to distinct, non-protocol actor properties. Omitting the subject requires a sub mapping.",
                 nameof(actorClaims)
             );
         return AddTokenExchangePolicy(

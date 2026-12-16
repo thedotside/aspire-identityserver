@@ -123,6 +123,7 @@ public sealed class TokenExchangeTests(AppFixture fixture)
         await Assert.That(payload.TryGetProperty("refresh_token", out _)).IsFalse();
         var token = payload.GetProperty("access_token").GetString()!;
         var jwt = new JsonWebToken(token);
+        await Assert.That(jwt.Typ).IsEqualTo("at+jwt");
         await Assert.That(jwt.Subject).IsEqualTo(source.Subject);
         await Assert.That(jwt.Subject).IsEqualTo("idp-a:alice");
         await Assert.That(jwt.Issuer).IsEqualTo(client.Authority);
@@ -154,29 +155,49 @@ public sealed class TokenExchangeTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task Exchange_can_emit_mapped_user_claims_only_inside_act()
+    [Arguments("openid profile email teams communities orders.read", true)]
+    [Arguments("openid communities orders.read", false)]
+    public async Task Exchange_maps_only_claims_present_in_the_source_token(
+        string scope,
+        bool includeProfile
+    )
     {
-        var original = (await UserTokens()).GetProperty("access_token").GetString()!;
+        var original = (await UserTokens(scope: scope)).GetProperty("access_token").GetString()!;
         var source = new JsonWebToken(original);
+        using var sourcePayload = JsonDocument.Parse(
+            Base64UrlEncoder.DecodeBytes(source.EncodedPayload)
+        );
         var client = await fixture.Client("idp-a", "mapped-exchange");
         using var response = await Exchange(client, original);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var accessToken = body.GetProperty("access_token").GetString()!;
         var token = new JsonWebToken(accessToken);
+        await Assert.That(token.Typ).IsEqualTo("aspire-token-exchange+jwt");
         foreach (var claim in new[] { "sub", "given_name", "email", "team", "member_of" })
             await Assert.That(token.TryGetClaim(claim, out _)).IsFalse();
         await Assert.That(token.GetClaim("client_id").Value).IsEqualTo(client.ClientId);
         using var actor = JsonDocument.Parse(token.GetClaim("act").Value);
         var mapped = actor.RootElement;
         await Assert.That(mapped.GetProperty("sub:").GetString()).IsEqualTo(source.Subject);
-        await Assert.That(mapped.GetProperty("given_name").GetString()).IsEqualTo("Alice");
-        await Assert.That(mapped.GetProperty("email").GetString()).IsEqualTo("alice@example.test");
-        await Assert
-            .That(
-                mapped.GetProperty("teams").EnumerateArray().Select(v => v.GetString()!).ToArray()
-            )
-            .IsEquivalentTo(["sales", "support"]);
+        foreach (
+            var (sourceKey, destination) in new[]
+            {
+                ("given_name", "given_name"),
+                ("email", "email"),
+                ("team", "teams"),
+            }
+        )
+        {
+            var hasSource = sourcePayload.RootElement.TryGetProperty(sourceKey, out var value);
+            await Assert.That(hasSource).IsEqualTo(includeProfile);
+            await Assert
+                .That(mapped.TryGetProperty(destination, out var nested))
+                .IsEqualTo(includeProfile);
+            if (includeProfile)
+                await Assert.That(JsonElement.DeepEquals(value, nested)).IsTrue();
+        }
+        await Assert.That(source.TryGetClaim("member_of", out _)).IsTrue();
         await Assert.That(mapped.TryGetProperty("sub", out _)).IsFalse();
         await Assert.That(mapped.TryGetProperty("nickname", out _)).IsFalse();
         await Assert.That(mapped.TryGetProperty("member_of", out _)).IsFalse();
@@ -194,9 +215,7 @@ public sealed class TokenExchangeTests(AppFixture fixture)
         await Assert
             .That(apiActor.RootElement.GetProperty("sub:").GetString())
             .IsEqualTo(source.Subject);
-        await Assert
-            .That(apiActor.RootElement.GetProperty("given_name").GetString())
-            .IsEqualTo("Alice");
+        await Assert.That(JsonElement.DeepEquals(apiActor.RootElement, mapped)).IsTrue();
     }
 
     [Test]

@@ -2,7 +2,7 @@
 
 ## 11.6.0 - Unreleased
 
-- An exchange policy can map selected user claims to literal JSON keys inside `act` and omit the top-level `sub` to match another provider's token shape. The default exchange is unchanged.
+- An exchange policy can copy selected claims from the validated source access token to literal JSON keys inside `act`. It can omit the top-level `sub` to match another provider's claim layout, with `typ: aspire-token-exchange+jwt`. The default exchange is unchanged.
 
 ### Breaking changes
 

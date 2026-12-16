@@ -289,7 +289,7 @@ internal static class ServerProgram
             .AddSigningCredential(SigningKey(config), SecurityAlgorithms.RsaSha256);
         builder.Services.AddScoped<TokenExchangeOutput>();
         builder.Services.Replace(
-            ServiceDescriptor.Transient<IClaimsService, TokenExchangeClaimsService>()
+            ServiceDescriptor.Transient<ITokenCreationService, TokenExchangeTokenCreationService>()
         );
         // The sign-up page adds accounts while requests read them: each request resolves the
         // store of the current snapshot, from the sign-in page to the profile service. A singleton

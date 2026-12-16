@@ -107,6 +107,8 @@ public sealed class ProjectionTests
     [Test]
     [Arguments("scope", "scopes", false)]
     [Arguments("given_name", "act", false)]
+    [Arguments("given_name", "sub", false)]
+    [Arguments("sub", "sub", true)]
     [Arguments("given_name", "name", true)]
     public async Task Exchange_actor_mapping_rejects_reserved_claims_and_missing_subject_mapping(
         string source,
