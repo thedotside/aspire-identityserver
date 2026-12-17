@@ -1,5 +1,11 @@
 # Changelog
 
+## 11.6.1 - Unreleased
+
+### Dependencies
+
+- Update the Aspire AppHost tooling and testing packages to 17.0.2.
+
 ## 11.6.0 - 2026-12-16
 
 - An exchange policy can copy selected claims from the validated source access token to literal JSON keys inside `act`. It can omit the top-level `sub` to match another provider's claim layout, with `typ: aspire-token-exchange+jwt`. The default exchange is unchanged.
