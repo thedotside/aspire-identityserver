@@ -22,9 +22,20 @@
 | `pipelines/build` | Étapes YAML de la CI, sous forme d'action composite GitHub Actions. |
 | `pipelines/renovate` | Exécution de Renovate pour proposer les mises à jour de dépendances. |
 | `pipelines/publish` | Publication des archives vérifiées avec NuGet OIDC et consommation depuis le registre. |
+| `skills` | Skill que les utilisateurs des packages installent pour leur assistant IA. |
+| `AGENTS.md`, `.claude/skills` | Instructions et procédures pour les assistants IA qui contribuent au dépôt. |
 | `docs` | Guides, exemples de configuration, [décisions](decisions/0001-dossier-runtime-du-fournisseur.md) et suivi des évolutions. |
 
 Les versions sont centralisées dans [Directory.Packages.props](../Directory.Packages.props). La version d'`Aspire.Hosting` y est le **plancher** du package Hosting publié : les consommateurs ont besoin de cette version d'Aspire au minimum, et le smoke test construit ses consommateurs avec elle. Renovate ne la relève qu'après approbation dans le Dependency Dashboard ; l'AppHost du dépôt, les packages de test et le SDK Aspire suivent les correctifs. Les paramètres communs et la version du package figurent dans [Directory.Build.props](../Directory.Build.props).
+
+### Contribuer avec un assistant IA
+
+[AGENTS.md](../AGENTS.md) donne aux assistants l'architecture et les règles du dépôt. Claude Code, Codex, Copilot et Cursor le lisent ; [CLAUDE.md](../CLAUDE.md) y renvoie les versions de Claude Code qui ne lisent que ce nom. Deux skills y ajoutent les procédures :
+
+- [`implement-change`](../.claude/skills/implement-change/SKILL.md) mène un changement jusqu'à la PR, avec tout ce qui doit changer en même temps que le code ;
+- [`publish-release`](../.claude/skills/publish-release/SKILL.md) publie une version. Un mainteneur le lance, avec `/publish-release` dans Claude Code ; il s'arrête pour demander l'accord avant le tag et avant la release.
+
+Le skill des utilisateurs, [`aspire-identityserver`](../skills/aspire-identityserver/SKILL.md), fait partie de la doc : la PR qui change l'API publique ou un comportement visible le met à jour.
 
 ## Installer les outils et le hook de commit
 
