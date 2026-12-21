@@ -60,6 +60,18 @@ La commande installe la dernière version publiée sur nuget.org. `Hosting` inst
 
 Garde tous ces packages à la même version : un `Runtime` d'un autre contrat que `Hosting` refuse de démarrer. Avec Central Package Management, déclare les versions dans `Directory.Packages.props` et les références sans version dans les projets.
 
+### Avec un assistant IA
+
+Le skill [`aspire-identityserver`](../skills/aspire-identityserver/SKILL.md) apprend à ton assistant à faire ce travail : packages, déclaration dans l'AppHost, configuration des services, tests avec de vrais jetons, erreurs courantes. Installe-le depuis la racine de ta solution :
+
+```powershell
+npx skills add thedotside/aspire-identityserver --skill aspire-identityserver
+```
+
+L'outil [`skills`](https://github.com/vercel-labs/skills) copie le dossier là où ton assistant le lit : Claude Code, GitHub Copilot, Cursor, Codex. `npx skills update` le met à jour. Sans cet outil, copie toi-même le dossier `skills/aspire-identityserver` du dépôt, dans `.claude/skills/` pour Claude Code et Copilot, ou dans `.agents/skills/` pour Codex, Cursor et Copilot.
+
+Demande ensuite le résultat que tu veux, par exemple : « Protège notre API avec un fournisseur OAuth local et teste-la avec de vrais jetons. »
+
 ### Essayer une version avant sa publication
 
 Depuis une copie de ce dépôt, construis les archives :

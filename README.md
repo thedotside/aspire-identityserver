@@ -79,6 +79,16 @@ The [changelog](https://github.com/thedotside/aspire-identityserver/blob/main/CH
 
 Local development/testing only: the AppHost must run in `Development` or `Testing`, state resets on restart and AppHost publication is rejected. A dedicated Duende BFF adapter and Kubernetes deployment of the provider are outside this integration's scope. Performance against Keycloak has not been benchmarked.
 
+## AI coding agents
+
+The skill [`aspire-identityserver`](https://github.com/thedotside/aspire-identityserver/blob/main/skills/aspire-identityserver/SKILL.md) shows a coding assistant how to add these packages to your solution: AppHost, services, tests with real tokens and common errors. It follows the [Agent Skills](https://agentskills.io) format, which Claude Code, GitHub Copilot, Cursor and Codex read. Install it from the root of your solution:
+
+```bash
+npx skills add thedotside/aspire-identityserver --skill aspire-identityserver
+```
+
+To contribute to this repository with an assistant, start from [AGENTS.md](https://github.com/thedotside/aspire-identityserver/blob/main/AGENTS.md).
+
 ## License
 
 Original code: [MIT](https://github.com/thedotside/aspire-identityserver/blob/main/LICENSE). Dependencies retain their own licenses. The provider runs **Duende IdentityServer**, under the [Duende Software license](https://duendesoftware.com/license): free use is limited to development, testing and internal evaluation. Read it before installing these packages, and never run this provider in production. See the [third-party notices](https://github.com/thedotside/aspire-identityserver/blob/main/THIRD-PARTY-NOTICES.md).
