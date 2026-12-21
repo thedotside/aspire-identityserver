@@ -34,7 +34,7 @@ app.MapGet("/orders", () => new[] { "order-001" })
 app.Run();
 ```
 
-`AddIdentityServerJwtBearer` fixe `Authority` et `Audience` depuis la section, garde les noms de claims JWT (`MapInboundClaims = false`) et prend `name` comme claim de nom. Le handler vérifie notamment signature, issuer, audience et expiration avec les métadonnées du fournisseur. Le fournisseur émet `scope` sous forme d'une chaîne séparée par des espaces (RFC 9068) : `RequireScope` exige au moins un des scopes cités, ce que `RequireClaim` ne sait pas faire. Une opération d'écriture doit demander une policy distincte pour `orders.write`.
+`AddIdentityServerJwtBearer` fixe `Authority` et `Audience` depuis la section, garde les noms de claims JWT (`MapInboundClaims = false`) et prend `name` comme claim de nom. Le handler vérifie notamment signature, issuer, audience et expiration avec les métadonnées du fournisseur. Le fournisseur émet `scope` sous forme d'une chaîne séparée par des espaces (RFC 9068) : `RequireScope` exige au moins un des scopes cités, ce que `RequireClaim` ne sait pas faire. Une opération d'écriture doit demander une policy distincte pour `orders.write`. Si ton fournisseur de production nomme ce claim autrement, comme Microsoft Entra ID avec `scp`, écris la policy avec `RequireAssertion` : `RequireScope` ne lit que `scope`.
 
 Sans ce package, configure `AddJwtBearer` avec `Authority = section["Authority"]`, `Audience = section["Audience"]` et `MapInboundClaims = false`, puis découpe le claim `scope` dans une `RequireAssertion`.
 
@@ -79,6 +79,35 @@ Le fournisseur affiche sa page de création de compte, puis revient au callback 
 Quand l'utilisateur annule la connexion ou l'inscription, le fournisseur répond `access_denied`. Le helper ne fixe pas `AccessDeniedPath` : sans autre réglage, le handler ASP.NET Core traite l'annulation comme un échec et affiche sa page d'erreur. Pour ramener l'utilisateur dans l'application, définis `AccessDeniedPath` dans `configure`, vers une page accessible sans compte : une page qui exige une connexion, par exemple sous une `FallbackPolicy`, relancerait aussitôt la connexion. Le sample revient ainsi à sa page d'accueil (`options.AccessDeniedPath = "/"`), avec `?ReturnUrl=` vers la page demandée. Le handler redirige alors avant `OnRemoteFailure`, qui ne voit plus les annulations ; `OnAccessDenied` les reçoit dans tous les cas.
 
 Sans ce package, configure `AddOpenIdConnect` avec les mêmes valeurs. Pour `private_key_jwt`, renseigne `ClientAssertionType` et `ClientAssertion` (avec `PrivateKeyJwt.CreateAssertion(client, issuer)`) dans `OnAuthorizationCodeReceived`, et dans `OnPushAuthorization` suivi de `HandleClientAuthentication()`, ou désactive PAR. Une annulation s'y traite de la même façon : `AccessDeniedPath`, `OnAccessDenied` ou `OnRemoteFailure`.
+
+### Appeler une API avec le jeton de l'utilisateur
+
+Quand le client web demande un scope de l'API, le jeton d'accès de la connexion vise déjà cette API. Le helper garde les jetons dans le cookie de l'application, et ce cookie vit plus longtemps que le jeton d'accès, qui dure cinq minutes par défaut. Sans précaution, l'API finit donc par répondre 401 à un utilisateur qui paraît connecté. Relance la connexion quand le jeton a expiré : tant que la session du fournisseur est ouverte, aucune page ne s'affiche.
+
+```csharp
+using System.Globalization;
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Authentication;
+
+app.MapGet("/my-orders", async (HttpContext context, IHttpClientFactory clients) =>
+{
+    var expiry = await context.GetTokenAsync("expires_at");
+    if (DateTimeOffset.Parse(expiry!, CultureInfo.InvariantCulture) <= DateTimeOffset.UtcNow)
+        return Results.Challenge(
+            new AuthenticationProperties { RedirectUri = "/my-orders" }, ["web-oidc"]);
+
+    using var request = new HttpRequestMessage(HttpMethod.Get, "https://api/orders");
+    request.Headers.Authorization = new AuthenticationHeaderValue(
+        "Bearer", await context.GetTokenAsync("access_token"));
+    using var response = await clients.CreateClient().SendAsync(request, context.RequestAborted);
+    return Results.Content(
+        await response.Content.ReadAsStringAsync(context.RequestAborted),
+        "application/json",
+        statusCode: (int)response.StatusCode);
+}).RequireAuthorization();
+```
+
+Teste l'expiration, pas le 401 : un 401 dû à une autre cause, comme un scope manquant, relancerait la connexion sans fin. Un appel qui ne peut pas suivre de redirection, comme un `fetch` dans une page, demande plutôt un [refresh token](fournisseurs.md#refresh-tokens). Pour une API d'une autre audience, utilise le [Token Exchange](token-exchange.md) : il refuse lui aussi un jeton expiré, avec `invalid_grant`.
 
 ## Plusieurs connexions et déconnexion
 
