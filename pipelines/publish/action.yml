@@ -73,8 +73,10 @@ runs:
       env:
         RELEASE_VERSION: ${{ inputs.version }}
       run: |
+        # NuGet announces less than 15 minutes in general, and support after one hour. Versions
+        # 11.4.0 and 11.5.0 took 18 and 28 minutes. The loop ends as soon as all five are there.
         $pending = @('runtime', 'client', 'hosting', 'testing', 'authentication')
-        for ($attempt = 0; $attempt -lt 90 -and $pending.Count; $attempt++) {
+        for ($attempt = 0; $attempt -lt 270 -and $pending.Count; $attempt++) {
           $pending = @($pending | Where-Object {
             $url = "https://api.nuget.org/v3-flatcontainer/thedotside.aspire.identityserver.$_/index.json"
             $response = Invoke-WebRequest -Uri $url -SkipHttpErrorCheck
