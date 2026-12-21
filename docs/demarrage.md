@@ -4,16 +4,14 @@
 
 ## Prérequis
 
-- Pour construire le dépôt : SDK .NET 11, `11.0.100` avec `rollForward: latestFeature` dans [global.json](../global.json), et runtime ASP.NET Core .NET 10 pour exécuter aussi les tests `net10.0`.
 - Pour consommer les packages : SDK 10 avec une application `net10.0`, ou SDK 11 avec une application `net11.0`. Les deux cibles sont conservées dans les mêmes packages ; voir [la compatibilité](compatibilite-dotnet.md).
-- Aspire `17.0.0` ou ultérieur pour les packages en développement, et Aspire `13.6.5` au minimum pour la version publiée 11.1.0.
-- PowerShell 7 pour les scripts `eng/*.ps1`.
+- Aspire `17.0.0` ou ultérieur. Un AppHost resté en Aspire 13.6.5 utilise la version `11.1.0` des packages et [sa documentation](https://github.com/thedotside/aspire-identityserver/tree/11.1.0/docs).
 - Certificat HTTPS de développement approuvé sur la machine.
-- Chromium installé par Playwright pour exécuter les tests navigateur.
+- Pour construire ce dépôt : le SDK .NET 11 demandé par [global.json](../global.json), le runtime ASP.NET Core .NET 10 pour exécuter aussi les tests `net10.0`, PowerShell 7 pour les scripts `eng/*.ps1` et Chromium installé par Playwright pour les tests navigateur.
 
 Le fournisseur exécute **Duende IdentityServer**, sous la [licence de Duende Software](https://duendesoftware.com/license), distincte de la licence MIT de ce dépôt. Son usage gratuit est limité au développement, aux tests et à l'évaluation internes : lis cette licence avant d'installer les packages, et n'utilise jamais ce fournisseur en production. Voir les [notices tierces](../THIRD-PARTY-NOTICES.md).
 
-Les IDP et applications exemples démarrent comme des processus .NET. Docker et une base de données ne sont pas nécessaires. La CI exécute la validation complète sous Windows et Linux ; le dernier passage local consigné l'a été sous macOS arm64. Voir [le développement](developpement.md#exécuter-les-tests).
+Les IDP et applications exemples démarrent comme des processus .NET. Docker et une base de données ne sont pas nécessaires. La CI exécute la validation complète sous Windows et Linux. Voir [le développement](developpement.md#exécuter-les-tests).
 
 ## Lancer les exemples du dépôt
 
@@ -30,50 +28,54 @@ Sous Windows, approuve la fenêtre de confirmation du certificat si elle appara�
 
 Utilise `--framework net11.0` pour lancer les exemples sous .NET 11. Le choix est obligatoire pour les projets exécutables qui ciblent plusieurs frameworks.
 
-Dans le dashboard Aspire, les commandes d'un fournisseur (« Show registrations », « Request a client token ») affichent ses enregistrements et un jeton prêt à l'emploi pour un client machine. Ouvre la ressource `web` depuis le dashboard Aspire. Le sample propose trois parcours :
+Dans le dashboard Aspire, les commandes d'un fournisseur (« Show registrations », « Request a client token ») affichent ses enregistrements et un jeton prêt à l'emploi pour un client machine. Ouvre ensuite la ressource `web`. Sa page propose cinq connexions :
 
-| Parcours | Fournisseur | Authentification du client | PKCE |
+| Parcours | Fournisseur | Authentification du client | Particularité |
 | --- | --- | --- | --- |
-| `a` | `idp-a` | `private_key_jwt` | Oui. |
-| `b` | `idp-b` | Secret | Oui. |
-| `public` | `idp-a` | Aucune | Oui. |
+| `a` | `idp-a` | `private_key_jwt` | « Create an account » ouvre la page d'inscription. |
+| `b` | `idp-b` | Secret | Second fournisseur, avec le même client ID `web`. |
+| `public` | `idp-a` | Aucune | Client public. |
+| `par` | `idp-a` | `private_key_jwt` | Demande d'autorisation poussée (PAR). |
+| `mfa` | `idp-a` | `private_key_jwt` | Demande le second facteur simulé : code `111111`. |
+
+Tous utilisent PKCE. L'adresse `/spa/` du même site ouvre une SPA sans dépendance, qui échange elle-même son code.
 
 Le compte de démonstration est `alice` / `alice`. Le nom affiché est `Alice A` ou `Alice B` suivant le fournisseur. Ces identifiants sont exclusivement destinés au sample local.
 
-L'API présente aussi deux clients machine et deux configurations de clients sortants. Voir [Sample.AppHost](../samples/Sample.AppHost/Program.cs), [Sample.Web](../samples/Sample.Web/Program.cs) et [Sample.Api](../samples/Sample.Api/Program.cs).
+L'AppHost déclare aussi des clients machine, dont deux que l'API utilise pour ses appels sortants et d'autres qui montrent le [Token Exchange](token-exchange.md). Voir [Sample.AppHost](../samples/Sample.AppHost/Program.cs), [Sample.Web](../samples/Sample.Web/Program.cs) et [Sample.Api](../samples/Sample.Api/Program.cs).
 
 ## Installer dans une autre solution
 
-La version publiée `11.1.0` utilise le modèle AppHost d'Aspire 13.6.5. Pour cette version, consulte la [documentation du tag 11.1.0](https://github.com/thedotside/aspire-identityserver/tree/11.1.0/docs).
-
 ```powershell
-dotnet add MonAppHost/MonAppHost.csproj package TheDotSide.Aspire.IdentityServer.Hosting --version 11.1.0 --source https://api.nuget.org/v3/index.json
+dotnet add MonAppHost/MonAppHost.csproj package TheDotSide.Aspire.IdentityServer.Hosting
 ```
 
-`Hosting` installe `Runtime` comme dépendance. Installe les packages facultatifs à la même version. Utilise `Client` dans l'application consommatrice, `Authentication` pour [configurer JWT bearer et OpenID Connect](integration.md), et `Testing` dans les [tests d'intégration](tests.md). Depuis `10.0.0` ou `11.0.0`, mets `Hosting` et `Runtime` à jour ensemble pour passer au contrat 4. Tu peux conserver `net10.0` ou choisir `net11.0` avec le SDK correspondant. La [publication par tag](publication.md) explique comment vérifier que la version est disponible.
+La commande installe la dernière version publiée sur nuget.org. `Hosting` installe `Runtime` comme dépendance. Ajoute les packages facultatifs aux projets qui en ont besoin :
 
-Pour essayer `11.6.1` avec Aspire 17, construis les packages de cette branche et installe-les depuis le dossier local.
+| Projet | Package |
+| --- | --- |
+| API ou site ASP.NET Core | `TheDotSide.Aspire.IdentityServer.Authentication`, pour [configurer JWT bearer et OpenID Connect](integration.md). |
+| Service qui demande des jetons pour ses appels sortants | `TheDotSide.Aspire.IdentityServer.Client`, pour les [handlers HTTP et les assertions](integration.md). |
+| Projet de test qui démarre l'AppHost | `TheDotSide.Aspire.IdentityServer.Testing`, pour les [tests d'intégration](tests.md). |
 
-Depuis ce dépôt :
+Garde tous ces packages à la même version : un `Runtime` d'un autre contrat que `Hosting` refuse de démarrer. Avec Central Package Management, déclare les versions dans `Directory.Packages.props` et les références sans version dans les projets.
+
+### Essayer une version avant sa publication
+
+Depuis une copie de ce dépôt, construis les archives :
 
 ```powershell
 pwsh eng/pack.ps1
 ```
 
-Depuis la solution consommatrice, ajoute le répertoire `artifacts/packages` de ce dépôt comme source. Remplace le chemin par celui de ta copie :
+Depuis la solution consommatrice, ajoute le répertoire `artifacts/packages` de cette copie comme source, avec son chemin réel, puis installe le package :
 
 ```powershell
 dotnet nuget add source "C:/chemin/aspire-identityserver/artifacts/packages" --name aspire-identityserver-local
-dotnet add MonAppHost/MonAppHost.csproj package TheDotSide.Aspire.IdentityServer.Hosting --version 11.6.1
+dotnet add MonAppHost/MonAppHost.csproj package TheDotSide.Aspire.IdentityServer.Hosting
 ```
 
-`Runtime` est installé transitivement par `Hosting`. Ajoute le helper à l'application consommatrice si elle utilise ses options ou crée des assertions :
-
-```powershell
-dotnet add MonApplication/MonApplication.csproj package TheDotSide.Aspire.IdentityServer.Client --version 11.6.1
-```
-
-Avec Central Package Management, déclare les versions dans `Directory.Packages.props` et les références sans version dans les projets.
+Le dépôt porte toujours le numéro de la prochaine version : c'est donc elle que NuGet choisit.
 
 ## Forme du projet AppHost
 
@@ -96,7 +98,9 @@ Pour une solution indépendante sans Central Package Management, voici le modèl
 </Project>
 ```
 
-`AspireUseCliBundle` fournit les outils Aspire nécessaires au lancement. Si l'AppHost orchestre aussi des projets .NET, ajoute `Aspire.Hosting.Dotnet` 17.0.0 pour les déclarer avec `AddDotnetProject`. Voir le [guide de migration Aspire](https://aspire.dev/integrations/dotnet/migrate-dotnet-project-resource/).
+Ce modèle porte le numéro de version du dépôt. Si [nuget.org](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Hosting) ne propose pas encore cette version, mets la dernière publiée.
+
+`AspireUseCliBundle` fournit les outils Aspire nécessaires au lancement. Si l'AppHost orchestre aussi des projets .NET, ajoute `Aspire.Hosting.Dotnet`, à la même version qu'Aspire, pour les déclarer avec `AddDotnetProject`. Voir le [guide de migration Aspire](https://aspire.dev/integrations/dotnet/migrate-dotnet-project-resource/).
 
 Le même modèle fonctionne avec `<TargetFramework>net11.0</TargetFramework>` et le SDK .NET 11. NuGet sélectionne l'assembly correspondant au framework du consommateur.
 
@@ -105,7 +109,6 @@ Le même modèle fonctionne avec `<TargetFramework>net11.0</TargetFramework>` et
 Ce `Program.cs` démarre un fournisseur avec une ressource API et un client machine :
 
 ```csharp
-
 var builder = DistributedApplication.CreateBuilder(args);
 var idp = builder.AddIdentityServer("idp");
 idp.AddApiResource("orders-api").WithScopes("orders.read");

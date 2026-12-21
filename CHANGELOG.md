@@ -8,6 +8,7 @@
 - The client handlers name the origin that `AllowedOrigins` refuses, and point to the address that service discovery resolved.
 - The Testing helpers throw `TokenEndpointException`, which derives from `HttpRequestException`, with the OAuth `error` of a refused token request.
 - The **Show registrations** dashboard command lists the token-exchange policies.
+- The package page on nuget.org links to the guides: nuget.org had dropped the relative links of the README.
 
 ### Dependencies
 

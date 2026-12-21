@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Clients](clients.md) · [Projections](projections.md) · [Kubernetes](kubernetes.md)
 
-Ce support est ajouté dans la version `0.1.0-alpha.2`. Les packages `0.1.0-alpha.1` exposent seulement `PrivateKeyPem` : un projet qui convertissait lui-même une JWK en PEM peut retirer cette adaptation après la mise à jour.
+Un client peut recevoir sa clé privée comme JWK encodée en Base64 plutôt que comme PEM. Un projet qui convertissait lui-même cette JWK en PEM peut retirer son adaptation : le package `Client` la lit directement.
 
 ## Contrat exact
 
@@ -19,7 +19,6 @@ Le `kid` généré est le SHA-256 hexadécimal de la clé publique SubjectPublic
 Ces extraits supposent des ressources consommatrices Aspire `bff`, `xp`, `capa` déjà déclarées avec leur endpoint HTTPS. Les chemins de configuration sont des exemples ; utilise ceux que lisent tes applications.
 
 ```csharp
-
 var idp = builder.AddIdentityServer("idp");
 var xpApi = idp.AddApiResource("xp-api").WithScopes("xp.read");
 var capaApi = idp.AddApiResource("capa-api").WithScopes("capa.read");

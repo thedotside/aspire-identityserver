@@ -8,9 +8,12 @@
 | --- | --- |
 | `src/Aspire.IdentityServer.Hosting` | API AppHost, paramètres secrets et projections. |
 | `src/Aspire.IdentityServer.Server` | Runtime Duende local, package `TheDotSide.Aspire.IdentityServer.Runtime`. |
-| `src/Aspire.IdentityServer.Client` | Options et helper d'assertion indépendant d'Aspire et Duende. |
-| `samples/Sample.AppHost` | Deux fournisseurs, trois clients navigateur, quatre clients machine, claims de profil, scope d'identité et refresh tokens. |
-| `samples/Sample.Web` | Connexion et déconnexion OIDC avec les trois clients. |
+| `src/Aspire.IdentityServer.Client` | Options, assertions et handlers HTTP sortants, indépendants d'Aspire et Duende. |
+| `src/Aspire.IdentityServer.Authentication` | Configuration de JWT bearer et d'OpenID Connect depuis les sections projetées. |
+| `src/Aspire.IdentityServer.Testing` | Jetons d'utilisateurs et de clients machine pour les tests d'un AppHost. |
+| `src/Shared` | Règles et numéro de contrat compilés à la fois dans Hosting et dans le runtime. |
+| `samples/Sample.AppHost` | Deux fournisseurs, leurs clients navigateur et machine, claims de profil, scopes d'identité, MFA simulée, inscription et règles de Token Exchange. |
+| `samples/Sample.Web` | Connexion et déconnexion OIDC avec chaque client, SPA et appels à l'API par Token Exchange. |
 | `samples/Sample.Api` | Validation de tokens de deux IDP et deux composants OAuth sortants. |
 | `samples/Sample.ServiceDefaults` | Socle technique des exemples : découverte de services, résilience HTTP, health checks et OpenTelemetry. |
 | `tests/Aspire.IdentityServer.UnitTests` | Tests unitaires : projections, règles de l'API, clés et helpers client, sans réseau ni AppHost démarré. |
@@ -19,7 +22,7 @@
 | `pipelines/build` | Étapes YAML de la CI, sous forme d'action composite GitHub Actions. |
 | `pipelines/renovate` | Exécution de Renovate pour proposer les mises à jour de dépendances. |
 | `pipelines/publish` | Publication des archives vérifiées avec NuGet OIDC et consommation depuis le registre. |
-| `docs` | Guides et exemples de configuration. |
+| `docs` | Guides, exemples de configuration, [décisions](decisions/0001-dossier-runtime-du-fournisseur.md) et suivi des évolutions. |
 
 Les versions sont centralisées dans [Directory.Packages.props](../Directory.Packages.props). La version d'`Aspire.Hosting` y est le **plancher** du package Hosting publié : les consommateurs ont besoin de cette version d'Aspire au minimum, et le smoke test construit ses consommateurs avec elle. Renovate ne la relève qu'après approbation dans le Dependency Dashboard ; l'AppHost du dépôt, les packages de test et le SDK Aspire suivent les correctifs. Les paramètres communs et la version du package figurent dans [Directory.Build.props](../Directory.Build.props).
 
@@ -117,7 +120,7 @@ La CI ajoute `--hangdump --hangdump-timeout 5m` : un test bloqué produit un vid
 | Champs de la projection standard choisis au démarrage, quel que soit l'ordre de déclaration | ProjectionTests. |
 | Échange entre deux IdP : confiance explicite, sujet sans collision, API cible ; refus de la confiance inverse, d'un client source d'un autre IdP, d'un jeton machine, d'une audience ou d'un scope hors politique, d'un jeton modifié et d'une clé jamais publiée | TokenExchangeTests. |
 
-La validation locale consignée le **18 novembre 2026**, sur macOS arm64 avec les SDK 11.0.100 et 10.0.404, a produit **408 tests réussis, zéro échec** sur `net10.0` et `net11.0` : 242 unitaires et 166 distribués, navigateur compris, puis le pack et le smoke test des deux consommateurs pour chaque framework. Ce résultat est historique ; exécute les commandes ci-dessus pour une nouvelle révision. Il ne prouve pas la compatibilité d'un BFF tiers, d'un cluster ni des autres systèmes, que seule la CI couvre.
+À chaque PR, la CI exécute cette suite complète sous Windows et Linux, puis le pack et le smoke test ; macOS n'en fait pas partie. Elle ne prouve pas la compatibilité d'un BFF tiers ni d'un cluster.
 
 ## Construire et vérifier les packages
 
@@ -128,7 +131,7 @@ pwsh eng/package-smoke.ps1
 
 `pack.ps1` construit en Release les cinq archives et leurs symboles `.snupkg` dans `artifacts/packages`, et vérifie qu'elles ne contiennent pas d'assemblies tierces. Hosting, Client, Authentication et Testing embarquent leur documentation XML pour l'IntelliSense des consommateurs. La validation compare l'API de chaque package à la dernière version publiée (`PackageValidationBaselineVersion`, dans `Directory.Build.props`). Une rupture non voulue fait échouer le pack. Après chaque publication, elle passe à la version publiée : `eng/check-docs.ps1` exige la dernière version datée du CHANGELOG.
 
-Deux pratiques restent à décider : une SBOM (`Microsoft.Sbom.Targets`, nouvel outil à inscrire d'abord dans les ADR selon OUT-26) et une attestation de provenance, que GitHub n'émet pas pour un dépôt privé du plan gratuit. Les dépendances sont des références NuGet normales, restaurées depuis leurs packages d'origine.
+Deux pratiques restent à décider : une SBOM (`Microsoft.Sbom.Targets`, nouvel outil à inscrire d'abord dans les ADR selon OUT-26) et une attestation de provenance, que GitHub propose aux dépôts publics. Les dépendances sont des références NuGet normales, restaurées depuis leurs packages d'origine.
 
 `package-smoke.ps1` vérifie successivement les cibles `net10.0` et `net11.0`, chacune avec sa famille de SDK. `-TargetFramework net11.0` limite le contrôle à une cible. Chaque passage crée un AppHost temporaire et un cache NuGet isolé, environ 700 Mo par cible, et les efface à la fin, même après un échec. `-KeepConsumers` les garde et affiche leur emplacement. Il consomme les vrais packages avec la version plancher d'Aspire, vérifie le dossier du fournisseur, refuse un AppHost en `Production`, démarre un fournisseur et obtient des tokens avec des assertions JWT. Un second projet, de test, référence cet AppHost et démarre le fournisseur par `DistributedApplicationTestingBuilder`. Le succès contient :
 
@@ -141,7 +144,7 @@ Sans `-Version`, les deux scripts prennent la version de `Directory.Build.props`
 
 Le build local du consommateur copie dans son dossier runtime la seule fermeture du paquet Runtime, restaurée depuis NuGet, et écrit son `deps.json` ; le smoke test le vérifie. Ce dossier contient des bibliothèques tierces et ne doit pas être redistribué comme si elles relevaient de la licence MIT du projet.
 
-Le README est embarqué dans les packages ; les pages `docs/` restent dans le dépôt. Le README fournit un lien en ligne pour les lecteurs qui n'ont pas le checkout.
+Le README est embarqué dans les packages ; les pages `docs/` restent dans le dépôt. Ses liens sont absolus : nuget.org, qui l'affiche, retire les liens relatifs. `eng/check-docs.ps1` le vérifie.
 
 ## CI et publication
 
@@ -149,7 +152,7 @@ Le [workflow GitHub Actions](../.github/workflows/ci.yml) déclenche la validati
 
 Les étapes du pipeline sont centralisées dans [pipelines/build/action.yml](../pipelines/build/action.yml). GitHub impose de conserver le fichier de déclenchement dans `.github/workflows` ; celui-ci ne contient que les événements, les permissions, le choix du runner et l'appel de l'action locale `./pipelines/build` après le checkout.
 
-La CI tourne sur `windows-latest` et `ubuntu-latest`, avec un délai maximal de 25 minutes ; macOS n'en fait pas partie, ses minutes comptant dix fois sur un dépôt privé. Le pipeline prend le SDK de [global.json](../global.json), prépare et approuve le certificat HTTPS, restaure les dépendances en mode verrouillé (`--locked-mode`, fichiers `packages.lock.json` versionnés selon OUT-25), restaure les outils, vérifie le formatage CSharpier, compile avec les analyseurs, installe le seul shell headless de Chromium, exécute les tests sur .NET 10 et .NET 11, construit les packages multi cibles et les vérifie pour chaque framework dans deux consommateurs indépendants : un AppHost et un projet de test qui le démarre par `DistributedApplicationTestingBuilder`. Les paquets NuGet et Chromium sont mis en cache entre deux exécutions. Il archive les résultats de tests et les packages disponibles sous `packages-and-test-results`, même si une étape précédente a échoué. Le token du workflow dispose uniquement du droit de lecture du contenu du dépôt.
+La CI tourne sur `windows-latest` et `ubuntu-latest`, avec un délai maximal de 25 minutes ; macOS n'en fait pas partie. Le pipeline prend le SDK de [global.json](../global.json), prépare et approuve le certificat HTTPS, restaure les dépendances en mode verrouillé (`--locked-mode`, fichiers `packages.lock.json` versionnés selon OUT-25), restaure les outils, vérifie le formatage CSharpier, compile avec les analyseurs, installe le seul shell headless de Chromium, exécute les tests sur .NET 10 et .NET 11, construit les packages multi cibles et les vérifie pour chaque framework dans deux consommateurs indépendants : un AppHost et un projet de test qui le démarre par `DistributedApplicationTestingBuilder`. Les paquets NuGet et Chromium sont mis en cache entre deux exécutions. Il archive les résultats de tests et les packages disponibles sous `packages-and-test-results`, même si une étape précédente a échoué. Le token du workflow dispose uniquement du droit de lecture du contenu du dépôt.
 
 Sur le runner Windows temporaire, le certificat public est exporté puis approuvé dans `LocalMachine/Root`, et la confiance est vérifiée sans fenêtre interactive. Sur Linux, il rejoint le magasin système d'OpenSSL et la base NSS lue par Chromium. Ce traitement CI ne doit pas être nécessaire pour lancer les exemples sur un poste où le certificat a déjà été approuvé.
 
@@ -182,7 +185,7 @@ Le [workflow Renovate](../.github/workflows/renovate.yml) exécute l'action [pip
 
 La politique figure dans [renovate.json](../renovate.json). Elle couvre les packages NuGet centralisés et leurs fichiers de verrouillage, les SDK MSBuild, `global.json`, les outils .NET et les actions GitHub épinglées, y compris celles de `pipelines/`. Les scripts lisent les versions de packages dans [Directory.Build.props](../Directory.Build.props) et [Directory.Packages.props](../Directory.Packages.props). Le SDK de `global.json` reste sur la famille 11, et le SDK 10 que les pipelines installent pour les tests et consommateurs `net10.0` reste sur la famille 10. Les packages ASP.NET Core et les références `Microsoft.Extensions` conditionnées par framework sont maintenus séparément dans les familles 10 et 11 selon le framework cible.
 
-Renovate ouvre au maximum trois PR simultanées et deux nouvelles PR par heure. Les versions majeures, les mises à jour du plancher `Aspire.Hosting` et celles d'OpenTelemetry nécessitent une approbation dans son issue « Dependency Dashboard ». `Aspire.Hosting` 17.0.0 exige OpenTelemetry 1.18.0 au minimum. Le fournisseur référence 1.20.1, ce qui relève la version résolue dans chaque AppHost consommateur. Les PR déclenchent la CI habituelle et sont fusionnées automatiquement par Renovate une fois leur branche à jour et tous les contrôles réussis (`automerge: true`, `platformAutomerge: false`, `ignoreTests: false`). Sans résultat de CI, ou si des contrôles sont en attente ou en échec, Renovate attend. La fusion automatique native de GitHub reste désactivée : sur ce dépôt privé GitHub Free, c'est Renovate qui vérifie les contrôles. Chaque passage fusionne au plus une PR ; les autres sont rebasées et retestées avant le passage suivant.
+Renovate ouvre au maximum trois PR simultanées et deux nouvelles PR par heure. Les versions majeures, les mises à jour du plancher `Aspire.Hosting` et celles d'OpenTelemetry nécessitent une approbation dans son issue « Dependency Dashboard ». Le fournisseur référence une version d'OpenTelemetry plus récente que celle qu'`Aspire.Hosting` exige : elle devient la version résolue dans chaque AppHost consommateur. Les PR déclenchent la CI habituelle et sont fusionnées automatiquement par Renovate une fois leur branche à jour et tous les contrôles réussis (`automerge: true`, `platformAutomerge: false`, `ignoreTests: false`). Sans résultat de CI, ou si des contrôles sont en attente ou en échec, Renovate attend. La fusion automatique native de GitHub reste désactivée : c'est Renovate qui vérifie les contrôles, puis fusionne. Chaque passage fusionne au plus une PR ; les autres sont rebasées et retestées avant le passage suivant.
 
 L'exécution utilise Node.js 26 et le SDK .NET de `global.json` sur le runner GitHub Ubuntu, sans Docker. La version de Renovate est fixée dans l'action et est elle-même suivie pour les mises à jour.
 
@@ -190,16 +193,9 @@ Le secret Actions `RENOVATE_TOKEN` contient un jeton GitHub limité à `thedotsi
 
 ### Préparation d'une publication
 
-- [ ] Choisir la version et la mettre en cohérence dans les propriétés/scripts utilisés.
-- [ ] Exécuter build et tests sur la révision à publier.
-- [ ] Exécuter pack puis le smoke test sur les archives exactes.
-- [ ] Vérifier les noms, versions, dépendances, README et contenu des packages.
-- [ ] Vérifier les liens de documentation et les [notices tierces](../THIRD-PARTY-NOTICES.md).
-- [ ] Choisir le propriétaire individuel ou organisation NuGet et disposer de ses droits de publication.
-- [ ] Publier avec le mécanisme d'authentification du registre, sans credentials dans les fichiers suivis.
-- [ ] Vérifier la validation/indexation et l'installation depuis le registre avant d'annoncer la disponibilité.
+La procédure est dans [Publier depuis main](publication.md#publier-depuis-main). Le pipeline refait le build, les tests, le pack et le smoke test sur le commit du tag, vérifie l'identité des archives, puis les consomme depuis nuget.org. Avant de poser le tag, relis ce qu'il ne juge pas : le numéro choisi, l'entrée du CHANGELOG, la doc des changements et les [notices tierces](../THIRD-PARTY-NOTICES.md).
 
-Cette checklist n'affirme pas qu'une publication a été effectuée. Les identités GitHub et NuGet sont distinctes ; transférer un dépôt ne transfère pas automatiquement la propriété des packages.
+Les identités GitHub et NuGet sont distinctes ; transférer un dépôt ne transfère pas automatiquement la propriété des packages.
 
 ## Dépannage
 

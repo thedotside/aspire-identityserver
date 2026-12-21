@@ -30,5 +30,8 @@ $published = [regex]::Matches((Get-Content (Join-Path $repo 'CHANGELOG.md') -Raw
 if ($properties.PackageValidationBaselineVersion -ne $published) {
     $failures += "Directory.Build.props must state the last published version: <PackageValidationBaselineVersion>$published</PackageValidationBaselineVersion>"
 }
+# The packages embed the README, and nuget.org drops its relative links.
+$failures += [regex]::Matches((Get-Content (Join-Path $repo 'README.md') -Raw), '\]\((?!https://|#)[^)]*\)') |
+    ForEach-Object { "README.md needs an absolute https link instead of: $($_.Value)" }
 if ($failures) { $failures | ForEach-Object { Write-Error $_ -ErrorAction Continue }; exit 1 }
 Write-Host "Documented versions match: package $version after $published, Aspire floor $aspire, contract $contract."

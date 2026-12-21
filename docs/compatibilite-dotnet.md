@@ -8,16 +8,16 @@ La première version stable `10.0.0` reprend les fonctionnalités de `0.1.0-alph
 
 | Élément | .NET 10 | .NET 11 |
 | --- | --- | --- |
-| Packages IdentityServer 11.6.1 (en développement) | Asset `net10.0` | Asset `net11.0` |
+| Packages IdentityServer | Asset `net10.0` | Asset `net11.0` |
 | SDK du consommateur | SDK 10 | SDK 11 |
 | Framework du fournisseur lancé | .NET / ASP.NET Core 10 | .NET / ASP.NET Core 11 |
-| Authentification ASP.NET Core des exemples | 10.0.15 | 11.0.0 |
+| Packages d'authentification ASP.NET Core | Famille 10.0 | Famille 11.0 |
 | Aspire minimum | 17.0.0 | 17.0.0 |
 | Contrat Hosting/Runtime | 7 | 7 |
 
-Un seul identifiant et une seule version de package couvrent les deux frameworks : NuGet choisit l'asset correspondant. Garde Hosting, Runtime et le helper Client facultatif alignés. Le fournisseur reste un processus indépendant ; son fichier `runtimeconfig.json` correspond au framework du consommateur, même si les deux runtimes sont installés. Le mécanisme de roll-forward majeur reste disponible pour les frameworks ultérieurs ; il ne constitue pas une validation de ces versions futures.
+Un seul identifiant et une seule version de package couvrent les deux frameworks : NuGet choisit l'asset correspondant. Garde Hosting, Runtime et les packages facultatifs à la même version. Le fournisseur reste un processus indépendant ; son fichier `runtimeconfig.json` correspond au framework du consommateur, même si les deux runtimes sont installés. Le mécanisme de roll-forward majeur reste disponible pour les frameworks ultérieurs ; il ne constitue pas une validation de ces versions futures.
 
-Construire ce dépôt nécessite le SDK [global.json](../global.json), actuellement 11.0.100. Exécuter les deux cibles de tests demande aussi le runtime ASP.NET Core 10. Les vérifications de packages demandent les SDK 10 et 11 : leurs consommateurs temporaires possèdent chacun leur propre `global.json`, avec un cache NuGet isolé.
+Construire ce dépôt nécessite le SDK de [global.json](../global.json). Exécuter les deux cibles de tests demande aussi le runtime ASP.NET Core 10. Les vérifications de packages demandent les SDK 10 et 11 : leurs consommateurs temporaires possèdent chacun leur propre `global.json`, avec un cache NuGet isolé.
 
 ```powershell
 dotnet build
@@ -34,9 +34,7 @@ dotnet run --project samples/Sample.AppHost --framework net11.0
 pwsh eng/package-smoke.ps1 -TargetFramework net11.0
 ```
 
-Remplace `net11.0` par `net10.0` pour l'autre cible. La CI Windows/Linux exécute les deux suites et vérifie les packages dans les deux familles de SDK.
-
-La validation locale Windows du 11 novembre 2026 a réussi : 400 tests au total, soit 117 tests unitaires et 83 distribués par framework, sans test ignoré. Les trois archives et leurs symboles ont été construits ; les consommateurs isolés ont démarré le fournisseur et obtenu des tokens avec SDK 10/.NET 10 puis SDK 11/.NET 11. Cela ne constitue pas une validation macOS ; les résultats Linux sont à lire dans l'exécution CI de la PR.
+Remplace `net11.0` par `net10.0` pour l'autre cible. À chaque PR, la CI exécute les deux suites et vérifie les packages dans les deux familles de SDK, sous Windows et Linux ; macOS n'en fait pas partie. Le résultat d'une révision se lit dans son exécution GitHub Actions.
 
 ## Paquets plus récents que le framework partagé
 
@@ -46,7 +44,7 @@ Pour une assembly que le framework partagé fournit aussi, les versions précéd
 
 ## Moteur Duende
 
-Le moteur reste Duende IdentityServer 8.0.10, avec ses dépendances et sa licence d'origine. La [politique de support publiée par Duende](https://docs.duendesoftware.com/general/support-and-issues/#supported-versions) annonce .NET 10 pour IdentityServer 8.0. Les tests de cette intégration sous .NET 11 ne doivent pas être présentés comme une annonce de support ou une certification de Duende sous .NET 11.
+Le moteur est Duende IdentityServer 8, avec ses dépendances et sa licence d'origine ; [Directory.Packages.props](../Directory.Packages.props) en donne la version exacte. La [politique de support publiée par Duende](https://docs.duendesoftware.com/general/support-and-issues/#supported-versions) annonce seulement .NET 10 pour IdentityServer 8.0 et 8.1 (page consultée le 21 décembre 2026). Les tests de cette intégration sous .NET 11 ne doivent pas être présentés comme une annonce de support ou une certification de Duende sous .NET 11.
 
 Cette distinction vaut aussi pour le statut stable : il concerne notre API et le périmètre de développement et de tests locaux. L'état reste en mémoire, l'écoute limitée au loopback et l'AppHost doit être en `Development` ou `Testing` ; la publication Aspire et la production restent refusées.
 
@@ -71,8 +69,17 @@ La [validation OIDC `max_age`](https://learn.microsoft.com/aspnet/core/breaking-
 
 Sur un poste où `dotnet --version` affiche 11 mais le build mentionne un ancien SDK, vérifie `MSBuildSDKsPath`. Une valeur héritée peut forcer les targets d'un ancien SDK. Corrige cette surcharge locale ; ne désactive pas le contrôle de framework du SDK.
 
-## Migration depuis 10.0.0
+## Migrer d'une version à l'autre
 
-Avec les packages stables `11.0.0`, garde `net10.0` pour rester sur .NET 10 ou choisis `net11.0` avec le SDK correspondant. Aligne les packages IdentityServer. L'API publique, les scopes, les sections projetées et le contrat 3 restent identiques ; aucune migration de données n'est nécessaire pour ce fournisseur en mémoire.
+| Version | Contrat Hosting/Runtime | Aspire minimum |
+| --- | --- | --- |
+| `10.0.0`, `11.0.0` | 3 | 13.6.5 |
+| `11.1.0` | 4 | 13.6.5 |
+| `11.2.0` | 4 | 17.0.0 |
+| `11.3.0` | 5 | 17.0.0 |
+| `11.4.0`, `11.5.0` | 6 | 17.0.0 |
+| `11.6.0` et suivantes | 7 | 17.0.0 |
 
-La version publiée `11.1.0` passe au contrat 4. La version publiée `11.2.0` relève le plancher à Aspire 17.0.0. La version publiée `11.3.0` passe au contrat 5 : mets Hosting et Runtime à jour ensemble. La version publiée `11.4.0` passe au contrat 6, avec la même règle. Mets à jour les dépendances Aspire de l'AppHost et des tests distribués ensemble. Voir le [guide d'installation](demarrage.md#installer-dans-une-autre-solution).
+Mets toujours Hosting, Runtime et les packages facultatifs à jour ensemble : un fournisseur d'un autre contrat refuse de démarrer. Mets aussi à jour ensemble les dépendances Aspire de l'AppHost et des tests distribués. Le [changelog](../CHANGELOG.md) liste les changements incompatibles de chaque version, sous « Breaking changes ». Aucune migration de données n'est nécessaire : l'état du fournisseur reste en mémoire.
+
+Tu peux garder `net10.0`, ou choisir `net11.0` avec le SDK correspondant. Voir le [guide d'installation](demarrage.md#installer-dans-une-autre-solution).

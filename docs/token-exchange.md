@@ -1,8 +1,8 @@
-# Token Exchange avec un utilisateur du même IdP
+# Token Exchange, sur un IdP ou entre deux
 
 [Documentation](README.md) · [Clients](clients.md) · [Projections](projections.md)
 
-Cette fonctionnalité est disponible depuis `0.1.0-alpha.2`. Elle n'est pas incluse dans les archives NuGet `0.1.0-alpha.1` déjà publiées. Pour l'essayer avant publication, construis les [packages locaux](developpement.md).
+Un client machine échange l'access token d'un utilisateur connecté contre un token destiné à une API, pour agir au nom de cet utilisateur. L'utilisateur vient du même fournisseur ou, si une règle le déclare, d'[un autre](#entre-deux-idp).
 
 ## Parcours pris en charge
 
@@ -67,7 +67,7 @@ Déclare les credentials et toutes les règles d'échange avant d'appeler `WithI
 
 ## Scopes choisis par le client machine
 
-Par défaut (`TokenExchangeScopes.FromSubjectToken`), l'échange **réduit** un jeton : le jeton utilisateur doit déjà viser l'API et porter chaque scope demandé. Depuis `0.1.0-alpha.4`, une règle peut déléguer ce choix au client machine :
+Par défaut (`TokenExchangeScopes.FromSubjectToken`), l'échange **réduit** un jeton : le jeton utilisateur doit déjà viser l'API et porter chaque scope demandé. Une règle peut déléguer ce choix au client machine :
 
 ```csharp
 var browser = idp.AddAuthorizationCodeClient("web")
@@ -151,7 +151,8 @@ Déclare les origines de l'API dans `AllowedOrigins` : le jeton échangé ne par
 ```csharp
 options.AllowedOrigins.Add(new Uri(builder.Configuration["services:api:https:0"]!));
 ```
- Le backchannel nommé `TokenExchangeHttpClientExtensions.BackchannelClientName` n'utilise pas ce handler : ni récursion ni propagation des credentials machine à l'API. Configure une adresse de ressource HTTPS ; ne fixe pas de header `Authorization` sur ce client, car le handler refuse de remplacer une authentification existante.
+
+Le backchannel nommé `TokenExchangeHttpClientExtensions.BackchannelClientName` n'utilise pas ce handler : ni récursion ni propagation des credentials machine à l'API. Configure une adresse de ressource HTTPS ; ne fixe pas de header `Authorization` sur ce client, car le handler refuse de remplacer une authentification existante.
 
 Les options facultatives `Audience` et `Scope` permettent de choisir un sous-ensemble explicite. Par défaut, elles utilisent `IdentityClientOptions.TokenExchangeAudience` et `Scopes` projetés depuis l'AppHost. Le sample utilise `options.Scope = "orders.read"` sur ses deux clients nommés.
 

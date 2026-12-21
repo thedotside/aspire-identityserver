@@ -24,13 +24,14 @@ La ressource expose un health check `/health` via HTTPS. Les projections ajouten
 | Élément | Comportement |
 | --- | --- |
 | Clients, ressources API, utilisateurs | Déclarés dans l'AppHost, chargés en mémoire au démarrage du serveur. |
-| Clé de signature des tokens | Propre au fournisseur, recréée à chaque démarrage de son processus. |
-| Grants, codes et sessions serveur | En mémoire, perdus au redémarrage. |
+| Clé de signature des tokens | Propre au fournisseur, générée par l'AppHost comme paramètre secret `{name}-signing-key` et conservée pendant son exécution (depuis `11.1.0`). |
+| Grants, codes, sessions et refresh tokens | En mémoire, perdus au redémarrage du fournisseur. |
+| Comptes créés par [inscription](#inscription-promptcreate) | En mémoire, perdus au redémarrage du fournisseur. |
 | Protection des cookies | Data Protection éphémère, isolée par nom de fournisseur. |
 | Cookies du fournisseur | `aspire-idp-{name}`, suffixes `.csrf` et `.session`. |
 | Clé ou secret client généré | Créé lors de l'enregistrement et conservé pour cette instance de l'AppHost. |
 
-Redémarrer le seul processus IDP renouvelle sa clé de signature et son état éphémère. Redémarrer l'AppHost régénère aussi les credentials clients automatiques. Une clé fournie reste stable si sa source reste stable.
+Redémarrer un seul fournisseur, par exemple depuis le dashboard, efface son état en mémoire mais garde sa clé de signature : les tokens déjà émis restent valides et les clés mises en cache par les consommateurs restent bonnes. Redémarrer l'AppHost régénère aussi cette clé et les credentials clients automatiques. Une clé cliente fournie reste stable si sa source reste stable.
 
 La clé de signature de l'IDP signe les tokens. La clé privée d'un client `private_key_jwt` authentifie ce client auprès de l'IDP. Ce sont des clés distinctes.
 
@@ -59,7 +60,7 @@ Le mot de passe est un paramètre secret Aspire. Le serveur emploie les utilisat
 
 ### Claims de profil
 
-Depuis `0.1.0-alpha.4`, `AddTestUser` prend les mêmes paramètres que `WithTestUser` et retourne l'utilisateur, pour lui ajouter des claims :
+`AddTestUser` prend les mêmes paramètres que `WithTestUser` et retourne l'utilisateur, pour lui ajouter des claims :
 
 ```csharp
 idpA.AddTestUser("alice", "alice-dev-only", "Alice A")
@@ -71,7 +72,7 @@ idpA.AddTestUser("alice", "alice-dev-only", "Alice A")
 
 Plusieurs valeurs d'un même type sont émises sous forme de tableau JSON, une seule valeur sous forme de chaîne : un consommateur doit accepter les deux. Les claims de protocole (`sub`, `iss`, `aud`, `scope`, `act`...) et `name`, issu du nom affiché, sont refusés.
 
-Les scopes d'identité sélectionnent les claims de l'ID token et de UserInfo (`profile` pour `given_name` et `family_name`, `email` pour `email`, ou un scope déclaré ci-dessous). Avec `AlwaysIncludeUserClaimsInIdToken`, ces claims figurent dans l'ID token. Depuis alpha.5, ces mêmes scopes accordés sélectionnent les claims de l'[access token de connexion](#claims-des-scopes-didentité-dans-laccess-token). Un [Token Exchange](token-exchange.md) garde sa liste explicite de claims.
+Les scopes d'identité sélectionnent les claims de l'ID token et de UserInfo (`profile` pour `given_name` et `family_name`, `email` pour `email`, ou un scope déclaré ci-dessous). Avec `AlwaysIncludeUserClaimsInIdToken`, ces claims figurent dans l'ID token. Ces mêmes scopes accordés sélectionnent aussi les claims de l'[access token de connexion](#claims-des-scopes-didentité-dans-laccess-token). Un [Token Exchange](token-exchange.md) garde sa liste explicite de claims.
 
 ## Scopes d'identité personnalisés
 
@@ -84,7 +85,7 @@ Un client interactif qui déclare et demande `teams` reçoit les claims `team` d
 
 ## Claims des scopes d'identité dans l'access token
 
-Depuis `0.1.0-alpha.5`, les scopes d'identité effectivement accordés à un client **Authorization Code** sélectionnent leurs claims dans l'access token de connexion, en plus de l'ID token et UserInfo. Le fournisseur étend ainsi la sélection par défaut de Duende : le profile service filtre les valeurs du profil à partir des seules ressources d'identité accordées, sans recopier tous les claims de l'utilisateur.
+Les scopes d'identité effectivement accordés à un client **Authorization Code** sélectionnent leurs claims dans l'access token de connexion, en plus de l'ID token et UserInfo. Le fournisseur étend ainsi la sélection par défaut de Duende : le profile service filtre les valeurs du profil à partir des seules ressources d'identité accordées, sans recopier tous les claims de l'utilisateur.
 
 ### BFF et YARP vers Xp
 
@@ -142,13 +143,11 @@ var bffCapa = idp.AddClientCredentialsClient("bff-capa")
 
 Pour appeler Capa au nom de l'utilisateur, le BFF présente son access token de connexion comme `subject_token` et demande `audience=capa&scope=capa.read`. Le mode `FromMachineClient` autorise ce scope explicitement demandé même s'il est absent du token utilisateur. Le token émis cible Capa, conserve `sub`, indique l'acteur technique `act` et contient uniquement les claims utilisateur sélectionnés par la policy d'échange. `communities` ne figure pas dans les scopes de la requête d'échange ni dans ceux du client technique. Voir le [guide Token Exchange](token-exchange.md).
 
-### Limites et migration depuis alpha.4
+### Limites
 
 Les clients `client_credentials` ne peuvent pas demander de scope d'identité. Un appel technique ne gagne aucun claim utilisateur ; demander `communities` avec ce grant est refusé. L'AppHost refuse également qu'un même nom soit déclaré comme scope d'identité et scope d'API.
 
 Les claims liés aux scopes accordés accompagnent le token de connexion indépendamment de son audience. Un token contenant `member_of` reste refusé par une API dont l'audience ne correspond pas. Les tests réels vérifient 200 avec l'appartenance attendue, 403 avec la bonne audience mais sans appartenance, et 401 avec une autre audience. Sans Xp, ils vérifient aussi le refus du relais direct vers Capa puis le succès de l'échange explicite.
-
-En alpha.4, `WithIdentityScope("communities", "member_of")` alimentait seulement l'ID token et UserInfo. L'alpha.5 étend l'émission à l'access token Authorization Code, sans nouvelle déclaration sur la ressource API et sans changement de contrat de configuration (version **3**). Mettre à jour les packages correspondants puis refaire la connexion pour obtenir un nouveau token ; un JWT déjà émis ne change pas.
 
 Le refresh token conserve les claims de l'access token selon les réglages Duende existants ; il ne recharge pas automatiquement les appartenances modifiées après la connexion. Le Token Exchange conserve sa liste explicite `userClaims` et ne propage pas automatiquement tous les claims du token source.
 
@@ -203,7 +202,7 @@ L'exemple déclare `email`, `given_name` et `family_name` sur `idp-a`. Le lien *
 
 ## Refresh tokens
 
-Un client interactif qui ajoute `offline_access` à ses scopes, et le demande à la connexion, reçoit un refresh token. Le token d'accès renouvelé conserve le sujet, l'heure et la méthode d'authentification : il reste utilisable comme jeton source d'un Token Exchange. Les refresh tokens suivent les réglages par défaut de Duende et restent en mémoire, comme le reste de l'état du fournisseur. Un client machine ne peut pas demander `offline_access`.
+Un client interactif qui ajoute `offline_access` à ses scopes, et le demande à la connexion, reçoit un refresh token. Le token d'accès renouvelé conserve le sujet, l'heure et la méthode d'authentification : il reste utilisable comme jeton source d'un Token Exchange. Les refresh tokens suivent les réglages par défaut de Duende, sauf [durée déclarée sur le client](reference.md#configuration-dun-identityclient), et restent en mémoire, comme le reste de l'état du fournisseur. Un client machine ne peut pas demander `offline_access`.
 
 ## Scopes et audience
 
@@ -263,28 +262,19 @@ L'AppHost transmet la configuration par environnement. Ces clés expliquent l'im
 
 | Préfixe ou clé | Contenu |
 | --- | --- |
-| `IdentityServer__Name` | Nom de ressource. |
-| `IdentityServer__Issuer` | Endpoint HTTPS local du fournisseur. |
-| `IdentityServer__Apis__{i}__Audience` | Audience d'une ressource. |
-| `IdentityServer__Apis__{i}__Scopes__{j}` | Scope de cette ressource. |
-| `IdentityServer__IdentityScopes__{i}__Name` | Scope d'identité personnalisé. |
-| `IdentityServer__IdentityScopes__{i}__UserClaims__{j}` | Claim utilisateur émis pour ce scope. |
-| `IdentityServer__Clients__{i}__ClientId` | Identifiant du client. |
-| `IdentityServer__Clients__{i}__GrantType` | `authorization_code` ou `client_credentials`. |
-| `IdentityServer__Clients__{i}__AuthenticationMethod` | `none`, `client_secret_post` ou `private_key_jwt`. |
-| `IdentityServer__Clients__{i}__RequirePkce` | Booléen de l'enregistrement. |
+| `IdentityServer__ContractVersion` | Version du contrat entre Hosting et Runtime. Le fournisseur refuse de démarrer si elle diffère de la sienne. |
+| `IdentityServer__Name`, `IdentityServer__Issuer` | Nom de ressource et endpoint HTTPS local. |
+| `IdentityServer__SigningKey` | Clé de signature des tokens, paramètre secret. |
+| `IdentityServer__AcceptTokenEndpointAudience` | Inverse de `StrictClientAssertionAudienceValidation`. |
+| `IdentityServer__Apis__{i}__` | `Audience`, `Scopes__{j}`. |
+| `IdentityServer__IdentityScopes__{i}__` | `Name`, `UserClaims__{j}`. |
+| `IdentityServer__Clients__{i}__` | `ClientId`, `GrantType`, `AuthenticationMethod`, `RequirePkce`, `Scopes__{j}`, `RedirectUris__{j}`, `PostLogoutRedirectUris__{j}` et, s'ils sont déclarés, `AllowedCorsOrigins__{j}`, `AccessTokenLifetime`, `AbsoluteRefreshTokenLifetime`, `BackChannelLogoutUri`, `FrontChannelLogoutUri`. |
 | `IdentityServer__Clients__{i}__ClientSecretHash` | Empreinte `Base64(SHA-256(secret))` d'un client avec secret, calculée au lancement ; jamais le secret lui-même. |
-| `IdentityServer__Clients__{i}__PublicJwk` | Clé publique du client JWT ; aucune clé privée client. |
-| `IdentityServer__Clients__{i}__Scopes__{j}` | Scope autorisé au client. |
-| `IdentityServer__Clients__{i}__RedirectUris__{j}` | Redirection de connexion résolue. |
-| `IdentityServer__Clients__{i}__PostLogoutRedirectUris__{j}` | Redirection de déconnexion résolue. |
-| `IdentityServer__Users__{i}__Username` | Nom d'utilisateur. |
-| `IdentityServer__Users__{i}__SubjectId` | Identifiant de sujet. |
-| `IdentityServer__Users__{i}__DisplayName` | Nom affiché. |
-| `IdentityServer__Users__{i}__Password` | Paramètre secret de mot de passe. |
-| `IdentityServer__Users__{i}__Claims__{j}__Type` et `__Value` | Claim de profil ; un type peut se répéter. |
-| `IdentityServer__SignUp__Enabled` | `true` dès que le fournisseur déclare `WithSignUp`, même sans claim. |
-| `IdentityServer__SignUp__ClaimTypes__{i}` | Claim demandé par le formulaire d'inscription, dans l'ordre. |
+| `IdentityServer__Clients__{i}__PublicJwk` | Clé publique d'un client JWT ; aucune clé privée client. |
+| `IdentityServer__Clients__{i}__TokenExchanges__{j}__` | Une [politique d'échange](token-exchange.md) : `SubjectClientId`, `Audience`, `Scopes` (`FromSubjectToken` ou `FromMachineClient`), `UserClaims__{k}` ; `SubjectIssuer` et `SubjectProvider` pour un client source d'un autre fournisseur ; `ActorClaims__{k}__Source`, `ActorClaims__{k}__Destination` et `OmitSubject` pour les claims d'acteur. |
+| `IdentityServer__Users__{i}__` | `Username`, `SubjectId`, `DisplayName`, `Password` (paramètre secret), `Claims__{j}__Type` et `Claims__{j}__Value` ; un type de claim peut se répéter. |
+| `IdentityServer__SimulatedMfa__` | `Code`, `AcrValues__{i}`. |
+| `IdentityServer__SignUp__` | `Enabled`, écrit même pour un formulaire sans claim, et `ClaimTypes__{i}` dans l'ordre du formulaire. |
 
 Les listes serveur utilisent des indices. La projection de scopes vers un consommateur utilise une chaîne séparée par des espaces.
 
