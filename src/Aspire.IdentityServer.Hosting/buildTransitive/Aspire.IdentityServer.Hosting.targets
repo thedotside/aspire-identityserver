@@ -2,8 +2,9 @@
   <!--
     The provider runs from its own folder with only the runtime closure of
     TheDotSide.Aspire.IdentityServer.Runtime, restored from the original NuGet packages on the
-    consumer's machine. The folder has no deps.json: the host then loads the assemblies it holds,
-    which must therefore be portable. See docs/decisions/0001-dossier-runtime-du-fournisseur.md.
+    consumer's machine. The deps.json written for that closure gives the host the version of each
+    assembly: it loads the newest of the folder's copy and the shared framework's. The assemblies
+    must be portable. See docs/decisions/0001-dossier-runtime-du-fournisseur.md.
   -->
   <UsingTask
     TaskName="SelectIdentityServerRuntime"
@@ -15,7 +16,9 @@
       <CopyLocal ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
       <Root ParameterType="System.String" Required="true" />
       <ServerAssembly ParameterType="System.String" Required="true" />
+      <TargetFrameworkMoniker ParameterType="System.String" Required="true" />
       <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+      <DepsFile ParameterType="System.String" Output="true" />
     </ParameterGroup>
     <Task>
       <Using Namespace="System" />
@@ -59,7 +62,7 @@
           if (subdirectory.StartsWith("runtimes/", StringComparison.OrdinalIgnoreCase))
           {
             Log.LogError(
-              "The identity provider runtime cannot load the runtime-specific asset '{0}' of package '{1}' without a deps.json. Report this dependency to TheDotSide.Aspire.IdentityServer.",
+              "The identity provider runtime holds portable assemblies only: it cannot use the runtime-specific asset '{0}' of package '{1}'. Report this dependency to TheDotSide.Aspire.IdentityServer.",
               item.GetMetadata("Filename") + item.GetMetadata("Extension"),
               package);
             continue;
@@ -67,6 +70,37 @@
           files.Add(item);
         }
         Files = files.ToArray();
+        // The deps.json that the SDK would write for these files. The host compares their versions
+        // with the shared framework's and loads the newest copy: a file listed without a version,
+        // or a folder without a deps.json, always loses to the framework.
+        var runtime = new List<string>();
+        var resources = new List<string>();
+        foreach (var item in files)
+        {
+          var name = item.GetMetadata("Filename") + item.GetMetadata("Extension");
+          var culture = item.GetMetadata("DestinationSubDirectory").Trim('/', '\\');
+          if (culture.Length > 0)
+          {
+            resources.Add("'" + culture + "/" + name + "': { 'locale': '" + culture + "' }");
+            continue;
+          }
+          var path = item.GetMetadata("FullPath");
+          var assembly = System.Reflection.AssemblyName.GetAssemblyName(path);
+          var file = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+          runtime.Add("'" + name + "': { 'assemblyVersion': '" + assembly.Version + "', 'fileVersion': '"
+            + new Version(file.FileMajorPart, file.FileMinorPart, file.FileBuildPart, file.FilePrivatePart) + "' }");
+        }
+        DepsFile = string.Join("\n",
+          "{",
+          "  'runtimeTarget': { 'name': '" + TargetFrameworkMoniker + "', 'signature': '' },",
+          "  'targets': { '" + TargetFrameworkMoniker + "': { '" + ServerAssembly + "/1.0.0': {",
+          "    'runtime': {",
+          "      " + string.Join(",\n      ", runtime),
+          "    },",
+          "    'resources': { " + string.Join(", ", resources) + " }",
+          "  } } },",
+          "  'libraries': { '" + ServerAssembly + "/1.0.0': { 'type': 'project', 'serviceable': false, 'sha512': '' } }",
+          "}").Replace('\'', '"');
         ]]>
       </Code>
     </Task>
@@ -99,18 +133,18 @@
       CopyLocal="@(ReferenceCopyLocalPaths)"
       Root="TheDotSide.Aspire.IdentityServer.Runtime"
       ServerAssembly="Aspire.IdentityServer.Server"
+      TargetFrameworkMoniker="$(TargetFrameworkMoniker)"
     >
       <Output TaskParameter="Files" ItemName="_IdentityServerRuntimeFiles" />
+      <Output TaskParameter="DepsFile" PropertyName="_IdentityServerRuntimeDepsFile" />
     </SelectIdentityServerRuntime>
     <ItemGroup>
       <_IdentityServerRuntimeTargets Include="@(_IdentityServerRuntimeFiles->'$(_IdentityServerRuntimeDirectory)%(DestinationSubDirectory)%(Filename)%(Extension)')" />
       <_IdentityServerRuntimeTargets Include="$(_IdentityServerRuntimeDirectory)Aspire.IdentityServer.Server.runtimeconfig.json" />
-      <!--
-        Without a deps.json, the host loads every assembly of the folder, which belongs to this
-        integration: stale assemblies and an earlier deps.json are removed, other files stay.
-      -->
+      <_IdentityServerRuntimeTargets Include="$(_IdentityServerRuntimeDirectory)Aspire.IdentityServer.Server.deps.json" />
+      <!-- The folder belongs to this integration: stale assemblies are removed, other files stay. -->
       <_IdentityServerRuntimeStale
-        Include="$(_IdentityServerRuntimeDirectory)**/*.dll;$(_IdentityServerRuntimeDirectory)*.deps.json"
+        Include="$(_IdentityServerRuntimeDirectory)**/*.dll"
         Exclude="@(_IdentityServerRuntimeTargets)"
       />
       <!-- dotnet clean and incremental builds then manage the folder like other outputs. -->
@@ -126,6 +160,12 @@
       SourceFiles="$(MSBuildThisFileDirectory)$(_IdentityServerRuntimeConfig)"
       DestinationFiles="$(_IdentityServerRuntimeDirectory)Aspire.IdentityServer.Server.runtimeconfig.json"
       SkipUnchangedFiles="true"
+    />
+    <WriteLinesToFile
+      File="$(_IdentityServerRuntimeDirectory)Aspire.IdentityServer.Server.deps.json"
+      Lines="$(_IdentityServerRuntimeDepsFile)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
     />
   </Target>
 </Project>
