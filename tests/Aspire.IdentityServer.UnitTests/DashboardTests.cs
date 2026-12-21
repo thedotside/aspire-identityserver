@@ -74,6 +74,34 @@ public sealed class DashboardTests
     }
 
     [Test]
+    public async Task Registrations_list_the_token_exchanges()
+    {
+        var builder = TestApp.CreateBuilder();
+        var idp = builder.AddIdentityServer("idp");
+        var partner = builder.AddIdentityServer("partner");
+        var orders = idp.AddApiResource("orders").WithScopes("orders.read");
+        idp.AddClientCredentialsClient("worker")
+            .WithTokenExchangeFrom(
+                idp.AddAuthorizationCodeClient("web"),
+                orders,
+                TokenExchangeScopes.FromMachineClient,
+                "email",
+                "team"
+            )
+            .WithTokenExchangeFrom(partner.AddAuthorizationCodeClient("web"), orders);
+        await Assert
+            .That(await DashboardCommands.MarkdownAsync(idp.Resource, CancellationToken.None))
+            .Contains(
+                "\n### Token exchanges\n\n| Machine client | User token from | Audience | Scopes | User claims |\n| --- | --- | --- | --- | --- |\n"
+                    + "| worker | idp/web | orders | FromMachineClient | email team |\n"
+                    + "| worker | partner/web | orders | FromSubjectToken |  |\n"
+            );
+        await Assert
+            .That(await DashboardCommands.MarkdownAsync(partner.Resource, CancellationToken.None))
+            .DoesNotContain("Token exchanges");
+    }
+
+    [Test]
     public async Task Registrations_list_the_sign_up_form()
     {
         var builder = TestApp.CreateBuilder();

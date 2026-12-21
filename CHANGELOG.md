@@ -6,6 +6,7 @@
 - `WithTestUser` and `AddTestUser` refuse a username that differs from another one only by case: the sign-in page looks usernames up ignoring case, so the second user could never sign in.
 - The client handlers report an answer of the provider that is not JSON, or whose fields have another type, as an `HttpRequestException`, like other invalid answers.
 - The Testing helpers throw `TokenEndpointException`, which derives from `HttpRequestException`, with the OAuth `error` of a refused token request.
+- The **Show registrations** dashboard command lists the token-exchange policies.
 
 ### Dependencies
 

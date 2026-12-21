@@ -34,7 +34,7 @@ internal static class DashboardCommands
             new CommandOptions
             {
                 Description =
-                    "Lists the clients, API resources, identity scopes and test users of this provider, without secrets.",
+                    "Lists the clients, API resources, identity scopes, token exchanges and test users of this provider, without secrets.",
                 IconName = "TextBulletListSquare",
                 UpdateState = WhenRunning,
             }
@@ -270,6 +270,16 @@ internal static class DashboardCommands
             text.Append(
                 CultureInfo.InvariantCulture,
                 $"| {Cell(scope.Name)} | {Cell(string.Join(' ', scope.UserClaims))} |\n"
+            );
+        if (server.Clients.Exists(c => c.TokenExchanges.Count > 0))
+            text.Append(
+                "\n### Token exchanges\n\n| Machine client | User token from | Audience | Scopes | User claims |\n| --- | --- | --- | --- | --- |\n"
+            );
+        foreach (var client in server.Clients)
+        foreach (var policy in client.TokenExchanges)
+            text.Append(
+                CultureInfo.InvariantCulture,
+                $"| {Cell(client.ClientId)} | {Cell($"{policy.SubjectClient.Server.Resource.Name}/{policy.SubjectClient.ClientId}")} | {Cell(policy.Api.Audience)} | {policy.Scopes} | {Cell(string.Join(' ', policy.UserClaims))} |\n"
             );
         // The code is a fixed development value, not a secret: shown so that people can type it.
         if (server.SimulatedMfa is { } mfa)
