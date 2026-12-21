@@ -28,6 +28,7 @@ L'intégration permet de simuler plusieurs fournisseurs OAuth/OIDC indépendants
 
 - Pour démarrer : [installation](demarrage.md), puis [fournisseurs](fournisseurs.md) et [clients](clients.md).
 - Pour brancher une application existante : [projections](projections.md), puis [intégration](integration.md).
+- Pour confier l'intégration à un assistant IA : [le skill à installer dans ton projet](demarrage.md#avec-un-assistant-ia).
 - Pour comprendre la correspondance avec Kubernetes : [projections](projections.md), puis [Kubernetes](kubernetes.md).
 - Pour contribuer ou publier un package : [référence](reference.md), puis [développement](developpement.md).
 

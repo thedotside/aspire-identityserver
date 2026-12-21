@@ -9,6 +9,7 @@
 - The Testing helpers throw `TokenEndpointException`, which derives from `HttpRequestException`, with the OAuth `error` of a refused token request.
 - The **Show registrations** dashboard command lists the token-exchange policies.
 - The package page on nuget.org links to the guides: nuget.org had dropped the relative links of the README.
+- The agent skill `aspire-identityserver` shows an AI coding assistant how to integrate the packages and test with real tokens: `npx skills add thedotside/aspire-identityserver --skill aspire-identityserver`.
 
 ### Dependencies
 
