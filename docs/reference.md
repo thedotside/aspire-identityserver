@@ -159,7 +159,7 @@ Avec `PrivateKeyBase64`, le helper importe directement les composants validés d
 | `TokenExchangeHandlerOptions.SubjectTokenProvider` | Callback `Func<IServiceProvider, HttpRequestMessage, CancellationToken, ValueTask<string?>>`, appelé pour chaque requête. Sans callback, le jeton vient de `request.Options`. |
 | `TokenExchange.SubjectTokenKey` | Clé `HttpRequestOptionsKey<string>` permettant de fournir le jeton utilisateur à une requête. |
 | `TokenExchangeHandlerOptions.Audience` | Audience explicite ; sinon audience projetée. Si aucune n'est définie, le paramètre est omis. |
-| `TokenExchangeHandlerOptions.AllowedOrigins` | Origines (schéma, hôte, port) autorisées à recevoir le jeton échangé. Vide par défaut : toute adresse HTTPS du client nommé. |
+| `TokenExchangeHandlerOptions.AllowedOrigins` | Origines (schéma, hôte, port) autorisées à recevoir le jeton échangé, après la découverte de services. Vide par défaut : toute adresse HTTPS du client nommé. |
 | `TokenExchangeHandlerOptions.BackchannelTimeout` | Budget de la découverte et de l'échange, tentatives comprises ; 30 s par défaut. Dépassé : `TimeoutException`. |
 | `TokenExchangeHandlerOptions.Scope` | Scopes explicites ; sinon scopes projetés. |
 | `TokenExchangeHttpClientExtensions.BackchannelClientName` | Client nommé distinct pour discovery et token endpoint ; aucun handler d'échange sur ce client. |
@@ -173,7 +173,7 @@ Pas de cache de jeton utilisateur, de contexte HTTP ou de token échangé dans l
 | Réglage | Comportement |
 | --- | --- |
 | `ClientCredentialsHandlerOptions.Scope` | Scopes explicites ; sinon scopes projetés. Vides tous les deux : le paramètre est omis et le fournisseur accorde les scopes autorisés au client. |
-| `ClientCredentialsHandlerOptions.AllowedOrigins` | Origines (schéma, hôte, port) autorisées à recevoir le jeton. Vide par défaut : toute adresse HTTPS du client nommé. |
+| `ClientCredentialsHandlerOptions.AllowedOrigins` | Origines (schéma, hôte, port) autorisées à recevoir le jeton, après la découverte de services. Vide par défaut : toute adresse HTTPS du client nommé. |
 | `ClientCredentialsHandlerOptions.BackchannelTimeout` | Budget de la découverte et de la demande de jeton, tentatives comprises ; 30 s par défaut. Dépassé : `TimeoutException`. |
 | `ClientCredentialsHandlerOptions.RefreshBeforeExpiration` | Délai avant l'expiration (`expires_in`) auquel un jeton en cache est renouvelé ; 30 s par défaut. |
 
