@@ -68,35 +68,42 @@ internal static class TokenRequests
         return request;
     }
 
-    /// <summary>Reads a successful answer, or throws the OAuth error that the endpoint returned.</summary>
+    /// <summary>
+    /// Reads a successful answer, or throws the OAuth error that the endpoint returned. An answer
+    /// that is not JSON reads as an undefined element, which has no property.
+    /// </summary>
     internal static async Task<JsonElement> ReadAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken
     )
     {
-        if (response.IsSuccessStatusCode)
-            return await response
-                .Content.ReadFromJsonAsync<JsonElement>(cancellationToken)
-                .ConfigureAwait(false);
-        string? error = null;
-        string? description = null;
+        JsonElement payload = default;
         try
         {
-            var payload = await response
+            payload = await response
                 .Content.ReadFromJsonAsync<JsonElement>(cancellationToken)
                 .ConfigureAwait(false);
-            if (payload.ValueKind == JsonValueKind.Object)
-            {
-                error = Text(payload, "error");
-                description = Text(payload, "error_description");
-            }
         }
         catch (JsonException)
         {
             // An answer without a JSON body still reports its status.
         }
-        throw new TokenEndpointException(response.StatusCode, error, description);
+        if (response.IsSuccessStatusCode)
+            return payload;
+        throw new TokenEndpointException(
+            response.StatusCode,
+            Text(payload, "error"),
+            Text(payload, "error_description")
+        );
     }
+
+    /// <summary>The Bearer access token of an answer, or null when it carries none.</summary>
+    internal static string? BearerToken(JsonElement payload) =>
+        string.Equals(Text(payload, "token_type"), "Bearer", StringComparison.OrdinalIgnoreCase)
+        && Text(payload, "access_token") is { } token
+        && !string.IsNullOrWhiteSpace(token)
+            ? token
+            : null;
 
     /// <summary>
     /// Refuses to add a token to a request that already carries one, that is not HTTPS, or whose
@@ -152,8 +159,11 @@ internal static class TokenRequests
             );
     }
 
-    private static string? Text(JsonElement payload, string name) =>
-        payload.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+    /// <summary>A string property of an answer, or null for any other shape.</summary>
+    internal static string? Text(JsonElement payload, string name) =>
+        payload.ValueKind == JsonValueKind.Object
+        && payload.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 }

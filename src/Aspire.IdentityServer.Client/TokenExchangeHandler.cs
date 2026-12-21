@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Text.Json;
 using Microsoft.Extensions.Options;
 
 namespace Aspire.IdentityServer.Client;
@@ -78,17 +77,9 @@ internal sealed class TokenExchangeHandler(
                 .ReadAsync(exchangeResponse, timeout.Token)
                 .ConfigureAwait(false);
             if (
-                !payload.TryGetProperty("access_token", out var accessToken)
-                || string.IsNullOrWhiteSpace(accessToken.GetString())
-                || !payload.TryGetProperty("token_type", out var tokenType)
+                TokenRequests.BearerToken(payload) is not { } accessToken
                 || !string.Equals(
-                    tokenType.GetString(),
-                    "Bearer",
-                    StringComparison.OrdinalIgnoreCase
-                )
-                || !payload.TryGetProperty("issued_token_type", out var issuedType)
-                || !string.Equals(
-                    issuedType.GetString(),
+                    TokenRequests.Text(payload, "issued_token_type"),
                     TokenExchange.AccessTokenType,
                     StringComparison.Ordinal
                 )
@@ -96,7 +87,7 @@ internal sealed class TokenExchangeHandler(
                 throw new HttpRequestException(
                     "The provider returned an invalid token-exchange response."
                 );
-            return accessToken.GetString()!;
+            return accessToken;
         }
         catch (OperationCanceledException error)
             when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)

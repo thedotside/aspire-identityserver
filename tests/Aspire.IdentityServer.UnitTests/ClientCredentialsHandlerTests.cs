@@ -104,6 +104,22 @@ public sealed class ClientCredentialsHandlerTests
     }
 
     [Test]
+    [Arguments("<html></html>")]
+    [Arguments("[]")]
+    [Arguments("""{"access_token":1,"token_type":"Bearer"}""")]
+    [Arguments("""{"access_token":"token","token_type":"DPoP"}""")]
+    public async Task A_successful_answer_without_a_bearer_token_is_an_http_error(string answer)
+    {
+        var api = new FakeApi();
+        await using var services = Build(new FakeProvider { Answer = answer }, api);
+        using var orders = services.GetRequiredService<IHttpClientFactory>().CreateClient("orders");
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+            orders.GetAsync("https://api.test/orders")
+        );
+        await Assert.That(api.Authorizations).IsEmpty();
+    }
+
+    [Test]
     public async Task The_token_only_reaches_allowed_https_origins()
     {
         var provider = new FakeProvider();
@@ -266,6 +282,7 @@ public sealed class ClientCredentialsHandlerTests
         public TimeSpan Delay { get; init; }
         public int ExpiresIn { get; init; } = 300;
         public (string Code, string Description)? Error { get; init; }
+        public string? Answer { get; init; }
         public int Discoveries => discoveries;
         public int TokenRequests => Forms.Count(f => !f.ContainsKey("failed"));
         public List<string> Assertions { get; } = [];
@@ -313,6 +330,8 @@ public sealed class ClientCredentialsHandlerTests
                     HttpStatusCode.BadRequest,
                     new { error = error.Code, error_description = error.Description }
                 );
+            if (Answer is not null)
+                return new(HttpStatusCode.OK) { Content = new StringContent(Answer) };
             return Json(
                 HttpStatusCode.OK,
                 new

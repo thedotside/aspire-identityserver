@@ -79,19 +79,7 @@ internal sealed class ClientCredentialsHandler(
             var payload = await TokenRequests
                 .ReadAsync(tokenResponse, timeout.Token)
                 .ConfigureAwait(false);
-            if (
-                payload.ValueKind != JsonValueKind.Object
-                || !payload.TryGetProperty("access_token", out var accessToken)
-                || accessToken.ValueKind != JsonValueKind.String
-                || string.IsNullOrWhiteSpace(accessToken.GetString())
-                || !payload.TryGetProperty("token_type", out var tokenType)
-                || tokenType.ValueKind != JsonValueKind.String
-                || !string.Equals(
-                    tokenType.GetString(),
-                    "Bearer",
-                    StringComparison.OrdinalIgnoreCase
-                )
-            )
+            if (TokenRequests.BearerToken(payload) is not { } accessToken)
                 throw new HttpRequestException(
                     "The provider returned an invalid client-credentials response."
                 );
@@ -102,7 +90,7 @@ internal sealed class ClientCredentialsHandler(
                 && seconds > 0
                     ? TimeSpan.FromSeconds(seconds)
                     : null;
-            return (accessToken.GetString()!, lifetime);
+            return (accessToken, lifetime);
         }
         catch (OperationCanceledException error)
             when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)

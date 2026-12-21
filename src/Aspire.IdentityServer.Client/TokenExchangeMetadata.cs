@@ -18,26 +18,33 @@ internal sealed class TokenExchangeMetadata(TimeProvider time)
     {
         if (entries.TryGetValue(authority, out var cached) && cached.Expires > time.GetUtcNow())
             return (cached.Issuer, cached.TokenEndpoint);
-        var metadata = await backchannel
-            .GetFromJsonAsync<JsonElement>(
-                authority.TrimEnd('/') + "/.well-known/openid-configuration",
-                cancellationToken
-            )
-            .ConfigureAwait(false);
+        JsonElement metadata;
+        try
+        {
+            metadata = await backchannel
+                .GetFromJsonAsync<JsonElement>(
+                    authority.TrimEnd('/') + "/.well-known/openid-configuration",
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (JsonException error)
+        {
+            throw new HttpRequestException("The discovery response is not JSON.", error);
+        }
         if (
-            !metadata.TryGetProperty("issuer", out var issuerElement)
-            || issuerElement.GetString() is not { } issuer
+            TokenRequests.Text(metadata, "issuer") is not { } issuer
             || (
                 !string.Equals(issuer, authority, StringComparison.Ordinal)
                 && !string.Equals(issuer, authority.TrimEnd('/'), StringComparison.Ordinal)
             )
-            || !metadata.TryGetProperty("token_endpoint", out var endpointElement)
-            || string.IsNullOrWhiteSpace(endpointElement.GetString())
+            || TokenRequests.Text(metadata, "token_endpoint") is not { } endpoint
+            || string.IsNullOrWhiteSpace(endpoint)
         )
             throw new HttpRequestException(
                 "The discovery response does not match the configured identity provider."
             );
-        var entry = new Entry(issuer, endpointElement.GetString()!, time.GetUtcNow() + Lifetime);
+        var entry = new Entry(issuer, endpoint, time.GetUtcNow() + Lifetime);
         entries[authority] = entry;
         return (entry.Issuer, entry.TokenEndpoint);
     }

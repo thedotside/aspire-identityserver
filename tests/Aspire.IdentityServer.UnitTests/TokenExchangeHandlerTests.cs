@@ -84,6 +84,48 @@ public sealed class TokenExchangeHandlerTests
         await Assert.That(api.Authorizations).IsEmpty();
     }
 
+    [Test]
+    [Arguments("<html></html>")]
+    [Arguments("[]")]
+    [Arguments("""{"token_type":"Bearer"}""")]
+    [Arguments(
+        """{"access_token":1,"token_type":"Bearer","issued_token_type":"urn:ietf:params:oauth:token-type:access_token"}"""
+    )]
+    [Arguments(
+        """{"access_token":"exchanged","token_type":"DPoP","issued_token_type":"urn:ietf:params:oauth:token-type:access_token"}"""
+    )]
+    public async Task A_successful_answer_without_a_bearer_token_is_an_http_error(string answer)
+    {
+        var api = new FakeApi();
+        await using var services = Build(new FakeProvider { Answer = answer }, api);
+        using var orders = services.GetRequiredService<IHttpClientFactory>().CreateClient("orders");
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+            orders.SendAsync(UserRequest("https://api.test/orders"))
+        );
+        await Assert.That(api.Authorizations).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("<html></html>")]
+    [Arguments("[]")]
+    [Arguments("""{"issuer":1,"token_endpoint":"https://idp.test/connect/token"}""")]
+    [Arguments("""{"issuer":"https://idp.test","token_endpoint":1}""")]
+    [Arguments(
+        """{"issuer":"https://other.test","token_endpoint":"https://idp.test/connect/token"}"""
+    )]
+    public async Task A_discovery_answer_of_another_shape_or_issuer_is_an_http_error(
+        string discovery
+    )
+    {
+        var provider = new FakeProvider { Discovery = discovery };
+        await using var services = Build(provider, new FakeApi());
+        using var orders = services.GetRequiredService<IHttpClientFactory>().CreateClient("orders");
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+            orders.SendAsync(UserRequest("https://api.test/orders"))
+        );
+        await Assert.That(provider.Assertions).IsEmpty();
+    }
+
     private static HttpRequestMessage UserRequest(string address)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, address);
@@ -170,6 +212,8 @@ public sealed class TokenExchangeHandlerTests
         public int FailedAttempts { get; init; }
         public TimeSpan Delay { get; init; }
         public string? Error { get; init; }
+        public string? Discovery { get; init; }
+        public string? Answer { get; init; }
         public int Discoveries => discoveries;
         public List<string> Assertions { get; } = [];
 
@@ -182,6 +226,8 @@ public sealed class TokenExchangeHandlerTests
             if (request.Method == HttpMethod.Get)
             {
                 Interlocked.Increment(ref discoveries);
+                if (Discovery is not null)
+                    return new(HttpStatusCode.OK) { Content = new StringContent(Discovery) };
                 return Json(
                     new
                     {
@@ -211,6 +257,8 @@ public sealed class TokenExchangeHandlerTests
                 {
                     Content = JsonContent.Create(new { error = Error }),
                 };
+            if (Answer is not null)
+                return new(HttpStatusCode.OK) { Content = new StringContent(Answer) };
             return Json(
                 new
                 {
