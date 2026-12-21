@@ -901,6 +901,7 @@ public sealed class TokenExchangeTests(AppFixture fixture)
 
     [Test]
     [Arguments("reverse", null)]
+    [Arguments("undeclared", "invalid_grant")]
     [Arguments("same-provider", "invalid_grant")]
     [Arguments("machine", "invalid_grant")]
     [Arguments("audience", "invalid_target")]
@@ -924,6 +925,21 @@ public sealed class TokenExchangeTests(AppFixture fixture)
                     tokenA,
                     "orders-api-b"
                 );
+                break;
+            case "undeclared":
+                // A user token of a third provider, which no policy of the partner names.
+                var stranger = await fixture.App.GetSignUpTokensAsync(
+                    "idp-legacy",
+                    "legacy-web",
+                    $"stranger-{Guid.NewGuid():N}",
+                    "Passw0rd!",
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["name"] = "Stranger",
+                        ["email"] = "stranger@example.test",
+                    }
+                );
+                response = await Exchange(partner, stranger.AccessToken);
                 break;
             case "same-provider":
                 // The partner trusts provider B's web client, not provider A's client of the same name.
