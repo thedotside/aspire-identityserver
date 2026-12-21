@@ -11,6 +11,7 @@ public sealed class RegistrationRuleTests
     [Test]
     [Arguments("user-empty", "username")]
     [Arguments("user-duplicate", "unique within an identity provider")]
+    [Arguments("user-duplicate-case", "unique within an identity provider")]
     [Arguments("subject-duplicate", "unique within an identity provider")]
     [Arguments("audience-empty", "audience")]
     [Arguments("audience-duplicate", "Duplicate audience")]
@@ -65,6 +66,8 @@ public sealed class RegistrationRuleTests
         {
             "user-empty" => () => idp.WithTestUser(" ", "pwd"),
             "user-duplicate" => () => idp.WithTestUser("alice", "a").WithTestUser("alice", "b"),
+            // Duende looks usernames up ignoring case: the second user could never sign in.
+            "user-duplicate-case" => () => idp.WithTestUser("Ada", "a").WithTestUser("ada", "b"),
             "subject-duplicate" => () =>
                 idp.WithTestUser("alice", "a", subjectId: "s")
                     .WithTestUser("bob", "b", subjectId: "s"),

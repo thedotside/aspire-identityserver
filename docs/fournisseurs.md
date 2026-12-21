@@ -51,7 +51,7 @@ idpA.WithTestUser(
 | `displayName` | Non. | `username` si `null`. |
 | `subjectId` | Non. | `{nom-fournisseur}:{username}` si `null`. |
 
-Nom d'utilisateur et subject ID doivent être uniques dans un fournisseur. Deux fournisseurs peuvent utiliser les mêmes noms d'utilisateurs ou client IDs.
+Nom d'utilisateur, sans tenir compte de la casse, et subject ID doivent être uniques dans un fournisseur : la page de connexion ne distingue pas `Ada` de `ada`. Deux fournisseurs peuvent utiliser les mêmes noms d'utilisateurs ou client IDs.
 
 Le mot de passe est un paramètre secret Aspire. Le serveur emploie les utilisateurs de test Duende, sans gestion de comptes persistants.
 
