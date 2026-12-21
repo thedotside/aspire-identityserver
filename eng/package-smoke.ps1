@@ -10,8 +10,12 @@ $repo = Split-Path $PSScriptRoot -Parent
 # Versions come from the repository files, never from copies in this script.
 if (!$Version) { $Version = ([xml](Get-Content (Join-Path $repo 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version }
 # Consumers are built with the Aspire floor of the published Hosting package.
-$aspire = (([xml](Get-Content (Join-Path $repo 'Directory.Packages.props') -Raw)).Project.ItemGroup.PackageVersion |
-    Where-Object Include -eq 'Aspire.Hosting').Version
+$central = ([xml](Get-Content (Join-Path $repo 'Directory.Packages.props') -Raw)).Project.ItemGroup.PackageVersion
+$aspire = ($central | Where-Object Include -eq 'Aspire.Hosting').Version
+# The test consumer brings packages newer than its shared framework: from 1.21.0 on, OpenTelemetry
+# needs System.Diagnostics.DiagnosticSource 11 on net10.0 too. The provider must load that copy.
+$openTelemetry = (@('1.21.0', ($central | Where-Object Include -eq 'OpenTelemetry.Extensions.Hosting').Version) |
+    Sort-Object { [version]$_ })[-1]
 $feed = Join-Path $repo 'artifacts/packages'
 if (!$FromNuGet -and !(Test-Path (Join-Path $feed "TheDotSide.Aspire.IdentityServer.Hosting.$Version.nupkg"))) {
     throw 'Build the packages with eng/pack.ps1 first.'
@@ -114,11 +118,11 @@ try {
     }
     dotnet build --no-restore
     if ($LASTEXITCODE -ne 0) { throw 'Package consumer build failed.' }
-    # The provider folder holds only the Runtime closure, without the consumer's deps.json.
+    # The provider folder holds only the Runtime closure, with a deps.json of its own.
     $runtime = Join-Path $consumer "bin/Debug/$TargetFramework/identityserver"
     $runtimeConfig = Get-Content (Join-Path $runtime 'Aspire.IdentityServer.Server.runtimeconfig.json') -Raw | ConvertFrom-Json
     if ($runtimeConfig.runtimeOptions.tfm -ne $TargetFramework) { throw 'The provider runtime does not match the consumer framework.' }
-    if (Get-ChildItem -Path $runtime -Filter '*.deps.json' -Recurse) { throw 'The provider folder must not contain a deps.json.' }
+    if ((Get-ChildItem -Path $runtime -Filter '*.deps.json' -Recurse).Name -ne 'Aspire.IdentityServer.Server.deps.json') { throw 'The provider folder must contain its own deps.json only.' }
     foreach ($foreign in @('Consumer.dll', 'Aspire.Hosting.dll', 'Aspire.IdentityServer.Client.dll')) {
         if (Test-Path (Join-Path $runtime $foreign)) { throw "The provider folder contains a consumer assembly: $foreign" }
     }
@@ -138,6 +142,7 @@ try {
     <PackageReference Include="Aspire.Hosting.Testing" Version="$aspire" />
     <PackageReference Include="TheDotSide.Aspire.IdentityServer.Testing" Version="$Version" />
     <PackageReference Include="TheDotSide.Aspire.IdentityServer.Authentication" Version="$Version" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="$openTelemetry" />
     <ProjectReference Include="$consumer/Consumer.csproj" />
   </ItemGroup>
 </Project>
@@ -185,6 +190,13 @@ Console.WriteLine("PACKAGE_TEST_CONSUMER_OK: a test project started the packaged
     if ($LASTEXITCODE -ne 0) { throw 'Test consumer build failed.' }
     if (!(Test-Path (Join-Path $tests "bin/Debug/$TargetFramework/identityserver/Aspire.IdentityServer.Server.dll"))) {
         throw 'The test project did not receive the provider folder.'
+    }
+    # Without an assembly newer than the framework's, this consumer would prove nothing on net10.0.
+    if ($TargetFramework -eq 'net10.0') {
+        $newer = Join-Path $tests "bin/Debug/$TargetFramework/identityserver/System.Diagnostics.DiagnosticSource.dll"
+        if (!(Test-Path $newer) -or [System.Reflection.AssemblyName]::GetAssemblyName($newer).Version.Major -le 10) {
+            throw 'The test project no longer restores an assembly newer than the .NET 10 framework: choose another package.'
+        }
     }
     # Direct execution keeps the finite smoke check independent of the interactive Aspire CLI.
     # Without a launch profile, the AppHost environment must be set explicitly.

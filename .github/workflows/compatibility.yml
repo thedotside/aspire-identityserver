@@ -36,7 +36,8 @@ jobs:
           foreach ($framework in @('net10.0', 'net11.0')) {
             $runtime = "samples/Sample.AppHost/bin/Release/$framework/identityserver"
             if (!(Test-Path "$runtime/Aspire.IdentityServer.Server.dll")) { throw "No provider folder for $framework." }
-            if (Get-ChildItem -Path $runtime -Filter '*.deps.json' -Recurse) { throw "The $framework provider folder has a deps.json." }
+            $deps = Get-Content "$runtime/Aspire.IdentityServer.Server.deps.json" -Raw | ConvertFrom-Json
+            if (!$deps.targets.($deps.runtimeTarget.name).'Aspire.IdentityServer.Server/1.0.0'.runtime.'Duende.IdentityServer.dll'.assemblyVersion) { throw "The $framework provider folder has no assembly versions." }
           }
   next-sdk-preview:
     # An early warning before Renovate proposes the next SDK family: the provider folder target

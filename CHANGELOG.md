@@ -2,6 +2,8 @@
 
 ## 11.6.1 - Unreleased
 
+- The provider loads the newest copy of an assembly that both its folder and the shared framework ship. On `net10.0`, a restored package newer than the framework, such as OpenTelemetry 1.21.0 and its `System.Diagnostics.DiagnosticSource` 11, no longer stops it at startup.
+
 ### Dependencies
 
 - Update the Aspire AppHost tooling and testing packages to 17.0.2.
