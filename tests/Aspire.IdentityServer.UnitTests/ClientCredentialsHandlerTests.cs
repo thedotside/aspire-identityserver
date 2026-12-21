@@ -250,15 +250,6 @@ public sealed class ClientCredentialsHandlerTests
         return services.BuildServiceProvider(validateScopes: true);
     }
 
-    private sealed class ManualTime : TimeProvider
-    {
-        private DateTimeOffset now = new(2026, 11, 18, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => now;
-
-        public void Advance(TimeSpan duration) => now += duration;
-    }
-
     private sealed class RetryUnavailable : DelegatingHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(

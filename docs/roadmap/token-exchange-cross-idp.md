@@ -1,8 +1,8 @@
 # Phase 2 : Token Exchange entre deux IdP
 
-Statut : implémenté pour `11.1.0`, en relecture. Le guide [Token Exchange](../token-exchange.md#entre-deux-idp) décrit le fonctionnement ; cette page garde les décisions et l'état des critères.
+Statut : livré dans `11.1.0`. Le guide [Token Exchange](../token-exchange.md#entre-deux-idp) décrit le fonctionnement ; cette page garde les décisions et l'état des critères.
 
-Suivi GitHub : [issue #4](https://github.com/thedotside/aspire-identityserver/issues/4).
+Suivi GitHub : [issue #4](https://github.com/thedotside/aspire-identityserver/issues/4), fermée.
 
 ## Parcours attendu
 
@@ -31,7 +31,7 @@ La configuration doit rester aussi simple que le parcours local : des référenc
 - [x] Le jeton échangé a un issuer et une signature IdP1, l'audience attendue, les scopes mappés autorisés et les claims sélectionnés.
 - [x] L'API IdP1 accepte ce jeton et refuse directement le jeton IdP2.
 - [x] Les mêmes identifiants de sujet sur les deux IdP ne provoquent aucune collision.
-- [ ] Confiance inverse, IdP3 non déclaré, mauvais client source, mauvaise audience, signature/algorithme/type erronés, expiration et escalade de scopes sont refusés. Testés : confiance inverse, client de même nom d'un autre IdP, jeton machine, audience, escalade de scope, jeton modifié, clé jamais publiée. Couverts par la validation sans test dédié : algorithme et type autres que RS256/`at+jwt`, expiration, IdP3 (toute autre valeur d'issuer est refusée faute de politique).
-- [ ] Le renouvellement des clés et une clé inconnue sont testés sans validation permissive ni TLS désactivé. Testé : clé inconnue refusée après rafraîchissement borné. Non testé : rotation effective d'une clé de l'IdP2.
+- [x] Confiance inverse, IdP3 non déclaré, mauvais client source, mauvaise audience, signature/algorithme/type erronés, expiration et escalade de scopes sont refusés. `TokenExchangeTests` le vérifie sur l'AppHost d'exemple ; `ForeignIssuerKeysTests` couvre l'algorithme, le type et l'expiration avec des jetons signés par la bonne clé.
+- [x] Le renouvellement des clés et une clé inconnue sont testés sans validation permissive ni TLS désactivé : une clé remplacée est acceptée après un rafraîchissement borné, et les jetons de l'ancienne sont refusés.
 - [x] La documentation couvre la déclaration AppHost, les projections, les requêtes et les limites.
 - [x] Build, tests, vrais packages et consommateur isolé passent en local ; la phase 1 reste inchangée pour ses consommateurs.
