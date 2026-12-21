@@ -18,22 +18,22 @@ Le [tableau de migration](compatibilite-dotnet.md#migrer-dune-version-à-lautre)
 
 1. Vérifie que la CI du dernier commit de `main` a réussi et que l'entrée `Unreleased` du [CHANGELOG](../CHANGELOG.md) décrit tout ce qui change pour un consommateur.
 2. Ouvre une PR `chore(release): prepare <version>` qui date cette entrée (`## <version> - AAAA-MM-JJ`), puis fais-la fusionner. Le workflow refuse un tag sans entrée datée.
-3. Pose un tag annoté sur le commit obtenu dans `main` :
+3. Pose un tag annoté sur le commit de fusion de cette PR, et non sur le dernier de `main` : Renovate fusionne ses PR tout seul, et l'une d'elles a pu passer entre-temps.
 
    ```powershell
-   git switch main
-   git pull --ff-only
-   git tag -a <version> -m "Release <version>: <summary>"
+   git fetch origin
+   $commit = gh pr view <numéro> --json mergeCommit --jq .mergeCommit.oid
+   git tag -a <version> $commit -m "Release <version>: <summary>"
    git push origin <version>
    ```
 
-4. Suis le workflow [`publish-nuget`](../.github/workflows/publish.yml) jusqu'à la fin du job `publish`.
+4. Suis le workflow [`publish-nuget`](../.github/workflows/publish.yml) jusqu'à la fin du job `publish`. Si l'attente de l'indexation échoue, les archives sont déjà envoyées : relance le job avec `gh run rerun <id> --failed`, sans nouveau tag ni nouvelle version.
 5. Ouvre aussitôt une PR `chore: start <version suivante> development`, et fais-la fusionner avant toute autre :
    - dans les propriétés MSBuild, `Version` passe à la version suivante et `PackageValidationBaselineVersion` à la version publiée ;
    - le CHANGELOG reçoit une entrée `## <version suivante> - Unreleased` ;
    - la doc donne la version suivante aux endroits que `pwsh eng/check-docs.ps1` signale ;
    - `dotnet restore --force-evaluate` met à jour les fichiers `packages.lock.json`.
-6. Crée la release GitHub du tag, marquée « Latest » : thème de la version, nouveautés, migration, liens des cinq packages. La [release 11.4.0](https://github.com/thedotside/aspire-identityserver/releases/tag/11.4.0) sert de modèle.
+6. Crée la release GitHub du tag, marquée « Latest ». Elle est en français, avec un titre `<version> — <thème>`, puis les nouveautés, la migration et les liens des cinq packages. La [release 11.4.0](https://github.com/thedotside/aspire-identityserver/releases/tag/11.4.0) sert de modèle.
 
 L'étape 5 passe avant toute autre PR, car la CI des branches refuse une version déjà présente sur nuget.org : les archives d'une branche ne peuvent pas porter une version publiée. Tant que ce changement n'est pas fusionné, toutes les PR échouent, celles de Renovate comprises. Une panne réseau vers nuget.org ne produit qu'un avertissement.
 

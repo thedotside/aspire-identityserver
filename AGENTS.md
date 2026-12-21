@@ -25,7 +25,7 @@ Read the matching skill before you start, even when your tool did not load it by
 - Push, open a pull request, merge, tag or publish only when the user asks for that step. An approval covers one step, not the next one.
 - `Version` in `Directory.Build.props` is always the next version, with an `Unreleased` entry in `CHANGELOG.md` written for package users.
 - Hosting and the Runtime share a versioned contract: any change to the `IdentityServer__*` variables that Hosting writes increments `RuntimeContract.Version` in `src/Shared/RuntimeContract.cs`.
-- The guides in `docs/` are in French and say « tu ». Everything else is in English: README, changelog, code, commits and pull requests. `pwsh eng/check-docs.ps1` compares the versions that the guides state with the repository files.
+- The guides in `docs/` and the GitHub releases are in French and say « tu ». Everything else is in English: README, changelog, code, commits and pull requests. `pwsh eng/check-docs.ps1` compares the versions that the guides state with the repository files.
 
 # Build and packages
 
