@@ -130,7 +130,7 @@ pwsh eng/package-smoke.ps1
 
 Deux pratiques restent à décider : une SBOM (`Microsoft.Sbom.Targets`, nouvel outil à inscrire d'abord dans les ADR selon OUT-26) et une attestation de provenance, que GitHub n'émet pas pour un dépôt privé du plan gratuit. Les dépendances sont des références NuGet normales, restaurées depuis leurs packages d'origine.
 
-`package-smoke.ps1` vérifie successivement les cibles `net10.0` et `net11.0`, chacune avec sa famille de SDK. `-TargetFramework net11.0` limite le contrôle à une cible. Chaque passage crée un AppHost temporaire et un cache NuGet isolé. Il consomme les vrais packages avec la version plancher d'Aspire, vérifie le dossier du fournisseur, refuse un AppHost en `Production`, démarre un fournisseur et obtient des tokens avec des assertions JWT. Un second projet, de test, référence cet AppHost et démarre le fournisseur par `DistributedApplicationTestingBuilder`. Le succès contient :
+`package-smoke.ps1` vérifie successivement les cibles `net10.0` et `net11.0`, chacune avec sa famille de SDK. `-TargetFramework net11.0` limite le contrôle à une cible. Chaque passage crée un AppHost temporaire et un cache NuGet isolé, environ 700 Mo par cible, et les efface à la fin, même après un échec. `-KeepConsumers` les garde et affiche leur emplacement. Il consomme les vrais packages avec la version plancher d'Aspire, vérifie le dossier du fournisseur, refuse un AppHost en `Production`, démarre un fournisseur et obtient des tokens avec des assertions JWT. Un second projet, de test, référence cet AppHost et démarre le fournisseur par `DistributedApplicationTestingBuilder`. Le succès contient :
 
 ```text
 PACKAGE_SMOKE_OK: packaged provider authenticated generated, imported and deferred Base64 JWK clients plus legacy PEM.
