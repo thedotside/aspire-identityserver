@@ -126,7 +126,7 @@ pwsh eng/pack.ps1
 pwsh eng/package-smoke.ps1
 ```
 
-`pack.ps1` construit en Release les cinq archives et leurs symboles `.snupkg` dans `artifacts/packages`, et vérifie qu'elles ne contiennent pas d'assemblies tierces. Hosting, Client, Authentication et Testing embarquent leur documentation XML pour l'IntelliSense des consommateurs. La validation compare l'API de chaque package à la version stable `11.1.0` (`PackageValidationBaselineVersion`). Une rupture non voulue fait échouer le pack. Après chaque publication, la version de référence passe à la version publiée.
+`pack.ps1` construit en Release les cinq archives et leurs symboles `.snupkg` dans `artifacts/packages`, et vérifie qu'elles ne contiennent pas d'assemblies tierces. Hosting, Client, Authentication et Testing embarquent leur documentation XML pour l'IntelliSense des consommateurs. La validation compare l'API de chaque package à la dernière version publiée (`PackageValidationBaselineVersion`, dans `Directory.Build.props`). Une rupture non voulue fait échouer le pack. Après chaque publication, elle passe à la version publiée : `eng/check-docs.ps1` exige la dernière version datée du CHANGELOG.
 
 Deux pratiques restent à décider : une SBOM (`Microsoft.Sbom.Targets`, nouvel outil à inscrire d'abord dans les ADR selon OUT-26) et une attestation de provenance, que GitHub n'émet pas pour un dépôt privé du plan gratuit. Les dépendances sont des références NuGet normales, restaurées depuis leurs packages d'origine.
 

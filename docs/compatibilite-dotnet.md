@@ -13,7 +13,7 @@ La première version stable `10.0.0` reprend les fonctionnalités de `0.1.0-alph
 | Framework du fournisseur lancé | .NET / ASP.NET Core 10 | .NET / ASP.NET Core 11 |
 | Authentification ASP.NET Core des exemples | 10.0.15 | 11.0.0 |
 | Aspire minimum | 17.0.0 | 17.0.0 |
-| Contrat Hosting/Runtime | 4 | 4 |
+| Contrat Hosting/Runtime | 7 | 7 |
 
 Un seul identifiant et une seule version de package couvrent les deux frameworks : NuGet choisit l'asset correspondant. Garde Hosting, Runtime et le helper Client facultatif alignés. Le fournisseur reste un processus indépendant ; son fichier `runtimeconfig.json` correspond au framework du consommateur, même si les deux runtimes sont installés. Le mécanisme de roll-forward majeur reste disponible pour les frameworks ultérieurs ; il ne constitue pas une validation de ces versions futures.
 
