@@ -104,6 +104,16 @@ builder.Services.AddHttpClient("accounting", http =>
 
 Le handler découvre le token endpoint et l'issuer, authentifie le client par sa clé privée ou son secret, puis met le jeton en cache jusqu'à 30 secondes avant son expiration. Des requêtes simultanées partagent une seule demande de jeton, et chaque tentative de cette demande porte une assertion neuve : les handlers de résilience des ServiceDefaults peuvent rester en place. Une réponse 401 de l'API écarte le jeton, par exemple après le redémarrage du fournisseur avec une nouvelle clé de signature ; la requête suivante en obtient un autre. `AllowedOrigins` limite les adresses qui reçoivent le jeton. Une erreur du token endpoint lève `TokenEndpointException`, avec son code OAuth (`invalid_client`, `invalid_scope`…) et sa description. [Sample.Api](../samples/Sample.Api/Program.cs) l'utilise pour appeler une API partenaire.
 
+Pour appeler une API du même AppHost par son nom logique, autorise l'adresse résolue : la découverte de services des ServiceDefaults remplace `https://api` avant que la requête n'arrive à ce handler. Sans adresse à résoudre, le nom reste tel quel.
+
+```csharp
+builder.Services.AddHttpClient("orders", http => http.BaseAddress = new Uri("https://api"))
+    .AddClientCredentialsHandler(
+        builder.Configuration.GetSection("Integrations:Orders:OAuth"),
+        options => options.AllowedOrigins.Add(
+            new Uri(builder.Configuration["services:api:https:0"] ?? "https://api")));
+```
+
 Pour une autre bibliothèque HTTP, `ClientCredentials.CreateRequest` construit seulement la requête, avec des credentials neufs, à partir du token endpoint et de l'issuer découverts :
 
 ```csharp

@@ -140,7 +140,8 @@ internal static class TokenRequests
             )
         )
             throw new InvalidOperationException(
-                $"The resource address is not one of the allowed origins of this {handler} handler."
+                $"'{resource.GetLeftPart(UriPartial.Authority)}' is not one of the allowed origins of this {handler} handler. "
+                    + "When service discovery resolves the address, allow the resolved one, such as configuration[\"services:api:https:0\"]."
             );
     }
 

@@ -128,9 +128,12 @@ public sealed class ClientCredentialsHandlerTests
             o.AllowedOrigins.Add(new Uri("https://api.test"))
         );
         using var orders = services.GetRequiredService<IHttpClientFactory>().CreateClient("orders");
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
-            orders.GetAsync("https://other.test/orders")
+        // The refused origin shows a name that service discovery resolved, without the path.
+        var refused = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
+            orders.GetAsync("https://other.test:8443/orders?customer=42")
         );
+        await Assert.That(refused!.Message).Contains("'https://other.test:8443'");
+        await Assert.That(refused.Message).DoesNotContain("customer");
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
             orders.GetAsync("http://api.test/orders")
         );

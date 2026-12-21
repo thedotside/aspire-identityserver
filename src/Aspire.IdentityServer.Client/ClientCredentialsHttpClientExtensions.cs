@@ -13,7 +13,9 @@ public sealed class ClientCredentialsHandlerOptions
 
     /// <summary>
     /// The API origins (scheme, host and port) that may receive the token. When empty, any HTTPS
-    /// address of this named client may; declare the API base address to bound it.
+    /// address of this named client may; declare the API base address to bound it. With service
+    /// discovery, declare the resolved address, <c>configuration["services:api:https:0"]</c>
+    /// rather than <c>https://api</c>: the ServiceDefaults resolve it before this handler.
     /// </summary>
     public ICollection<Uri> AllowedOrigins { get; } = [];
 
