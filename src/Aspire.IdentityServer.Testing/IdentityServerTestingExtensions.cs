@@ -514,13 +514,10 @@ public static partial class IdentityServerTestingExtensions
             .Content.ReadFromJsonAsync<JsonElement>(cancellationToken)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"The token endpoint answered {(int)response.StatusCode} {Text(payload, "error")}: {Text(payload, "error_description")}"
-                ),
-                null,
-                response.StatusCode
+            throw new TokenEndpointException(
+                response.StatusCode,
+                Text(payload, "error"),
+                Text(payload, "error_description")
             );
         return new IdentityTokens
         {

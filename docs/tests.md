@@ -72,7 +72,7 @@ var ada = await app.GetSignUpTokensAsync(
 
 `GetClientCredentialsTokensAsync(provider, clientId, scope?)` demande un jeton `client_credentials`. `GetIdentityClientOptionsAsync(provider, clientId)` retourne les `IdentityClientOptions` du client, avec ses credentials résolus, comme la projection standard les fournit : pratique pour configurer un `HttpClient` de test avec `AddClientCredentialsHandler` ou `AddTokenExchangeHandler`.
 
-Un nom de fournisseur, de client ou d'utilisateur inconnu, ou un client du mauvais type, lève `ArgumentException`. Une erreur du token endpoint lève `HttpRequestException` avec son code OAuth.
+Un nom de fournisseur, de client ou d'utilisateur inconnu, ou un client du mauvais type, lève `ArgumentException`. Un refus du token endpoint lève `TokenEndpointException`, dérivée d'`HttpRequestException`. Sa propriété `Error` porte le code OAuth : un test peut ainsi vérifier un refus, par exemple `invalid_scope` pour un scope que le client n'a pas. Avant `11.6.1`, seul le message d'une `HttpRequestException` portait ce code.
 
 ## Limites
 
