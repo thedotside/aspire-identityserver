@@ -34,20 +34,20 @@ web.WithIdentityClient(browserA, "Authentication:IdpA");
 | `Scopes` | `Authentication__IdpA__Scopes` | Chaîne séparée par des espaces. |
 | `ClientSecret` | `Authentication__IdpA__ClientSecret` | Seulement pour un client avec secret. |
 | `PrivateKeyPem` | `Authentication__IdpA__PrivateKeyPem` | Seulement pour un client avec clé privée PEM. |
-| `PrivateKeyBase64` | `Authentication__IdpA__PrivateKeyBase64` | Depuis `0.1.0-alpha.2` : référence secrète contenant `Base64(UTF8(JSON JWK privée))`, exclusive avec PEM. |
+| `PrivateKeyBase64` | `Authentication__IdpA__PrivateKeyBase64` | Référence secrète contenant `Base64(UTF8(JSON JWK privée))`, exclusive avec PEM. |
 | `KeyId` | `Authentication__IdpA__KeyId` | Avec la clé privée. |
-| `TokenExchangeAudience` | `Authentication__IdpA__TokenExchangeAudience` | Depuis `0.1.0-alpha.2` : uniquement pour un client machine avec une audience d'échange unique. Voir [Token Exchange](token-exchange.md). |
+| `TokenExchangeAudience` | `Authentication__IdpA__TokenExchangeAudience` | Uniquement pour un client machine avec une audience d'échange unique. Voir [Token Exchange](token-exchange.md). |
 
 `Scopes` est une chaîne, pas un tableau JSON. L'ordre des scopes ne constitue pas un contrat ; leur ensemble est significatif.
 
 La projection ne contient pas `Audience`, `RequirePkce`, les redirect URIs, le token endpoint, le JWK public ni la clé de signature du fournisseur. Le consommateur configure ses callbacks et PKCE, et découvre les endpoints via OIDC. Pour la validation entrante d'une API, utilise `WithIdentityApiResource`.
 
-## Exemple complet des trois clients du sample
+## Exemple complet avec trois clients du sample
 
-Le [sample AppHost](../samples/Sample.AppHost/Program.cs) enregistre :
+Le [sample AppHost](../samples/Sample.AppHost/Program.cs) enregistre notamment :
 
-- `browserA` : client ID `web`, IDP A, `private_key_jwt`, scopes `openid profile orders.read`.
-- `browserB` : client ID `web`, IDP B, secret, mêmes scopes.
+- `browserA` : client ID `web`, IDP A, `private_key_jwt`, scopes `openid profile email teams communities offline_access orders.read`.
+- `browserB` : client ID `web`, IDP B, secret, scopes `openid profile orders.read`.
 - `publicClient` : client ID `public-web`, IDP A, aucune authentification client, scopes `openid profile orders.read`.
 
 ```csharp
@@ -65,7 +65,7 @@ Voici l'équivalent JSON de la configuration effective. Les adresses et credenti
       "Authority": "https://localhost:<port-idp-a>",
       "ClientId": "web",
       "AuthenticationMethod": "private_key_jwt",
-      "Scopes": "openid profile orders.read",
+      "Scopes": "openid profile email teams communities offline_access orders.read",
       "PrivateKeyBase64": "<Base64-UTF8-JSON-JWK-privee>",
       "KeyId": "<kid-client-a>"
     },
@@ -136,7 +136,7 @@ api.WithIdentityClient(workerA, p => p
 | `Outbound:Accounting:KeyId` | `Outbound__Accounting__KeyId` |
 | `Outbound:Accounting:RequestedScopes` | `Outbound__Accounting__RequestedScopes` |
 
-Seuls les champs sélectionnés dans la lambda sont projetés. Cette surcharge n'ajoute pas implicitement les champs de la projection standard. Les méthodes disponibles sont `Authority`, `ClientId`, `AuthenticationMethod`, `Scopes`, `ClientSecret`, `PrivateKeyPem`, `PrivateKeyBase64`, `KeyId` et `TokenExchangeAudience` ; les deux champs supplémentaires sont disponibles depuis `0.1.0-alpha.2`.
+Seuls les champs sélectionnés dans la lambda sont projetés. Cette surcharge n'ajoute pas implicitement les champs de la projection standard. Les méthodes disponibles sont `Authority`, `ClientId`, `AuthenticationMethod`, `Scopes`, `ClientSecret`, `PrivateKeyPem`, `PrivateKeyBase64`, `KeyId` et `TokenExchangeAudience`.
 
 Tu peux employer un nom de variable plat, par exemple `.PrivateKeyPem("ACCOUNTING_PRIVATE_KEY")`, ou un chemin avec `:`/`__`. Les chemins contenant `:` sont normalisés en `__`.
 

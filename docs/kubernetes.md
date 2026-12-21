@@ -20,7 +20,7 @@ Le YAML de cette page décrit la configuration d'un **consommateur**. Il n'est p
 
 ## Le paquet Client face à un fournisseur réel
 
-`TheDotSide.Aspire.IdentityServer.Client` ne dépend d'aucun moteur. Ses helpers suivent des profils standard : assertions `private_key_jwt` RS256 et Token Exchange RFC 8693. Ils fonctionnent donc contre un fournisseur réel conforme, ce que montre cette page. Le paquet reste en préversion : valide-le contre ton fournisseur et ses exigences d'assertion avant de l'utiliser hors développement.
+`TheDotSide.Aspire.IdentityServer.Client` ne dépend d'aucun moteur. Ses helpers suivent des profils standard : assertions `private_key_jwt` RS256 et Token Exchange RFC 8693. Ils fonctionnent donc contre un fournisseur réel conforme, ce que montre cette page. Valide le package contre ton fournisseur et ses exigences d'assertion avant de l'utiliser hors développement.
 
 ## Contrat de configuration réutilisable
 
@@ -39,7 +39,7 @@ var client = builder.Configuration.GetSection("Authentication:IdpA")
 | `Authentication:IdpA:Scopes` | `Authentication__IdpA__Scopes` | ConfigMap, chaîne séparée par des espaces. |
 | `Authentication:IdpA:KeyId` | `Authentication__IdpA__KeyId` | ConfigMap, doit correspondre au JWK public enregistré. |
 | `Authentication:IdpA:PrivateKeyPem` | `Authentication__IdpA__PrivateKeyPem` | Secret existant. |
-| `Authentication:IdpA:PrivateKeyBase64` | `Authentication__IdpA__PrivateKeyBase64` | Depuis `0.1.0-alpha.2` : Secret existant contenant la valeur JWK Base64, sans `PrivateKeyPem`. |
+| `Authentication:IdpA:PrivateKeyBase64` | `Authentication__IdpA__PrivateKeyBase64` | Secret existant contenant la valeur JWK Base64, sans `PrivateKeyPem`. |
 
 Pour une JWK privée Base64, `Secret.stringData` reçoit directement `Base64(UTF8(JSON JWK privée))`. `Secret.data` reçoit un encodage Base64 supplémentaire de cette valeur applicative. Le [guide BFF et CC Xp/Capa](jwk-base64.md#kubernetes--conserver-les-deux-niveaux-dencodage) fournit les deux YAML et les variables d'environnement exactes.
 
@@ -133,7 +133,7 @@ Dans un Pod, `localhost` désigne le réseau de ce Pod. Une URL locale allouée 
 
 Pour un déploiement OIDC, l'issuer et les métadonnées doivent être cohérents pour le navigateur et les services, avec une URL stable et un certificat approuvé. Les callbacks doivent aussi utiliser l'URL déployée de l'application.
 
-Le runtime de ce projet vérifie explicitement que l'issuer est loopback et utilise HTTPS. Il écoute en code sur la seule interface loopback : `ASPNETCORE_URLS` et les variables `*_PORTS` ne peuvent pas l'exposer, une section `Kestrel:Endpoints` est refusée, et il s'arrête si une adresse effective n'est pas locale. Cette alpha n'offre pas de réécriture d'issuer réseau, de terminaison TLS/Ingress ou de persistance de clés pour ce scénario. Modifier seulement les variables d'environnement ne suffit pas à fournir ce support.
+Le runtime de ce projet vérifie explicitement que l'issuer est loopback et utilise HTTPS. Il écoute en code sur la seule interface loopback : `ASPNETCORE_URLS` et les variables `*_PORTS` ne peuvent pas l'exposer, une section `Kestrel:Endpoints` est refusée, et il s'arrête si une adresse effective n'est pas locale. Il n'offre ni réécriture d'issuer réseau, ni terminaison TLS/Ingress, ni persistance de clés pour ce scénario. Modifier seulement les variables d'environnement ne suffit pas à fournir ce support.
 
 ## Sources
 

@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Exemples clients](clients.md) · [Projections](projections.md)
 
-Les packages NuGet se nomment `TheDotSide.Aspire.IdentityServer.Hosting`, `TheDotSide.Aspire.IdentityServer.Runtime` et `TheDotSide.Aspire.IdentityServer.Client`. Le préfixe `TheDotSide.` concerne les identifiants NuGet. Comme les intégrations Aspire officielles, l'hébergement place ses extensions dans le namespace `Aspire.Hosting` et ses types de ressource dans `Aspire.Hosting.ApplicationModel` : un AppHost les importe déjà, sans `using` supplémentaire. Les options de consommation et les helpers restent dans `Aspire.IdentityServer.Client`.
+Les cinq packages NuGet se nomment `TheDotSide.Aspire.IdentityServer.` suivi de `Hosting`, `Runtime`, `Client`, `Authentication` ou `Testing`. Le préfixe `TheDotSide.` concerne les identifiants NuGet. Comme les intégrations Aspire officielles, l'hébergement place ses extensions dans le namespace `Aspire.Hosting` et ses types de ressource dans `Aspire.Hosting.ApplicationModel` : un AppHost les importe déjà, sans `using` supplémentaire. Les options de consommation et les helpers restent dans `Aspire.IdentityServer.Client` ; les packages [Authentication](#package-authentication) et [Testing](#package-testing) étendent les espaces de noms d'ASP.NET Core et d'`Aspire.Hosting.Testing`.
 
 Les règles d'enregistrement (scopes déclarés, méthode d'authentification, PKCE, redirections, scopes partagés du Token Exchange) sont vérifiées avant le démarrage de toute ressource : une erreur arrête l'AppHost au lieu d'un seul processus fournisseur.
 
@@ -13,9 +13,9 @@ Les règles d'enregistrement (scopes déclarés, méthode d'authentification, PK
 | `builder.AddIdentityServer(string name, Action<IdentityServerOptions>? configure = null)` | `IResourceBuilder<IdentityServerResource>` | Nom de ressource Aspire unique. Callback facultatif pour le dossier runtime. |
 | `consumer.WithReference(idp)` | Builder du consommateur. | `IdentityServerResource` est une ressource de découverte de services : le consommateur reçoit `services__{name}__https__0`. |
 | `idp.WithTestUser(string username, string password, string? displayName = null, string? subjectId = null)` | Builder du fournisseur. | Username/password requis ; display name = username si null ; subject = `{resource-name}:{username}` si null. |
-| `idp.AddTestUser(string username, string password, string? displayName = null, string? subjectId = null)` | `IdentityTestUser` | Depuis `0.1.0-alpha.4` : mêmes règles que `WithTestUser` ; retourne l'utilisateur pour ajouter des claims. |
-| `testUser.WithClaim(string type, params string[] values)` | Même utilisateur. | Depuis `0.1.0-alpha.4` : claims de profil, plusieurs valeurs par type, doublons exacts ignorés. Claims de protocole et `name` refusés. |
-| `idp.WithIdentityScope(string name, params string[] userClaims)` | Builder du fournisseur. | Depuis `0.1.0-alpha.4` : scope d'identité personnalisé, nom unique, hors `openid`/`profile`/`email`/`offline_access` et scopes d'API ; au moins un claim utilisateur. Depuis alpha.5, un scope demandé par un client Authorization Code sélectionne aussi ses claims dans l'access token de connexion, en plus de l'ID token et UserInfo. Voir [communities/member_of](fournisseurs.md#claims-des-scopes-didentité-dans-laccess-token). |
+| `idp.AddTestUser(string username, string password, string? displayName = null, string? subjectId = null)` | `IdentityTestUser` | Mêmes règles que `WithTestUser` ; retourne l'utilisateur pour ajouter des claims. |
+| `testUser.WithClaim(string type, params string[] values)` | Même utilisateur. | Claims de profil, plusieurs valeurs par type, doublons exacts ignorés. Claims de protocole et `name` refusés. |
+| `idp.WithIdentityScope(string name, params string[] userClaims)` | Builder du fournisseur. | Scope d'identité personnalisé, nom unique, hors `openid`/`profile`/`email`/`offline_access` et scopes d'API ; au moins un claim utilisateur. Un scope demandé par un client Authorization Code sélectionne aussi ses claims dans l'access token de connexion, en plus de l'ID token et UserInfo. Voir [communities/member_of](fournisseurs.md#claims-des-scopes-didentité-dans-laccess-token). |
 | `idp.WithSimulatedMfa(string code, params string[] acrValues)` | Builder du fournisseur. | Depuis `11.3.0` : MFA simulée. Code de 4 à 10 chiffres, valeur fixe de développement et non secrète. Au moins un niveau `acr`, sans espace, sans préfixe `idp:` ni `tenant:`, sans doublon. Un seul appel par fournisseur. Voir [MFA simulée](fournisseurs.md#mfa-simulée). |
 | `idp.WithSignUp(params string[] claimTypes)` | Builder du fournisseur. | Depuis `11.4.0` : inscription par `prompt=create`. Un champ par claim de profil, dans l'ordre, après l'identifiant et le mot de passe ; liste vide acceptée. `name` donne le nom affiché du compte ; claims de protocole, claims typés (`email_verified`, `phone_number_verified`, `updated_at`, `address`), espaces et doublons refusés. Le compte reçoit un `sub` aléatoire ; `prompt=create` exige le scope `openid`. Un seul appel par fournisseur. Voir [Inscription](fournisseurs.md#inscription-promptcreate). |
 | `idp.AddApiResource(string audience)` | `IdentityApiResource` | Audience non vide, unique dans le fournisseur. |
@@ -57,16 +57,16 @@ Chaque méthode retourne le même `IdentityClient`.
 | Méthode | Effet / défaut |
 | --- | --- |
 | `WithScopes(params string[] scopes)` | Ajoute les scopes autorisés, cumul et déduplication exacte. Aucune valeur par défaut. Un client interactif peut aussi déclarer les scopes d'identité et `offline_access`. |
-| `WithTokenExchangeFrom(IdentityClient subjectClient, IdentityApiResource api, params string[] userClaims)` | Depuis `0.1.0-alpha.2` : active l'échange pour un client machine, une source Authorization Code et une API du même IdP. `sub` conservé ; autres claims explicitement sélectionnés. Depuis `11.1.0`, la source peut appartenir à un autre IdP : confiance directionnelle, sujet local `{IdP source}|{sub}`. Voir [Token Exchange](token-exchange.md#entre-deux-idp). |
-| `WithTokenExchangeFrom(IdentityClient subjectClient, IdentityApiResource api, TokenExchangeScopes scopes, params string[] userClaims)` | Depuis `0.1.0-alpha.4` : choisit la règle de scopes. `FromSubjectToken`, par défaut, réduit le jeton utilisateur ; `FromMachineClient` accorde les scopes de l'API autorisés au client machine, demandés explicitement. Voir [la délégation](token-exchange.md#scopes-choisis-par-le-client-machine). |
-| `WithTokenExchangeFrom(subjectClient, api, actorClaims, omitSubject, scopes, userClaims)` | Remplace l’objet `act` par des claims utilisateur mappés vers des noms JSON explicites ; peut omettre le `sub` de premier niveau. Voir [le format de compatibilité](token-exchange.md#reproduire-le-format-act-dun-autre-fournisseur). |
+| `WithTokenExchangeFrom(IdentityClient subjectClient, IdentityApiResource api, params string[] userClaims)` | Active l'échange pour un client machine, une source Authorization Code et une API du même IdP. `sub` conservé ; autres claims explicitement sélectionnés. Depuis `11.1.0`, la source peut appartenir à un autre IdP : confiance directionnelle, sujet local `{IdP source}|{sub}`. Voir [Token Exchange](token-exchange.md#entre-deux-idp). |
+| `WithTokenExchangeFrom(IdentityClient subjectClient, IdentityApiResource api, TokenExchangeScopes scopes, params string[] userClaims)` | Choisit la règle de scopes. `FromSubjectToken`, par défaut, réduit le jeton utilisateur ; `FromMachineClient` accorde les scopes de l'API autorisés au client machine, demandés explicitement. Voir [la délégation](token-exchange.md#scopes-choisis-par-le-client-machine). |
+| `WithTokenExchangeFrom(subjectClient, api, actorClaims, omitSubject, scopes, userClaims)` | Depuis `11.6.0` : remplace l'objet `act` par des claims utilisateur mappés vers des noms JSON explicites ; peut omettre le `sub` de premier niveau. Voir [le format de compatibilité](token-exchange.md#reproduire-le-format-act-dun-autre-fournisseur). |
 | `RequirePkce(bool required = true)` | Clients authorization code uniquement. `UsePkce` vaut déjà `true` par défaut. |
 | `WithGeneratedClientSecret()` | Secret aléatoire de 32 octets en Base64, une fois à l'enregistrement. |
 | `WithClientSecret(IResourceBuilder<ParameterResource> secret)` | Référence de paramètre obligatoirement secret. |
 | `WithGeneratedPrivateKeyJwt()` | RSA 2048 bits ; paramètre privé, JWK public et `kid` calculés. |
-| `WithGeneratedBase64PrivateKeyJwt()` | Depuis `0.1.0-alpha.2` : RSA 2048 bits ; paramètre secret `Base64(UTF8(JSON JWK privée))`, JWK publique RS256 et `kid`. |
-| `WithBase64PrivateKeyJwt(string privateKeyBase64)` | Depuis `0.1.0-alpha.2` : importe une JWK RSA privée complète >= 2048 bits ; conserve son `kid`, dérive la partie publique. |
-| `WithBase64PrivateKeyJwt(IResourceBuilder<ParameterResource> privateKey, string publicJwk)` | Depuis `0.1.0-alpha.2` : paramètre secret différé et JWK publique correspondante ; seule la partie publique est enregistrée dans l'IdP. |
+| `WithGeneratedBase64PrivateKeyJwt()` | RSA 2048 bits ; paramètre secret `Base64(UTF8(JSON JWK privée))`, JWK publique RS256 et `kid`. |
+| `WithBase64PrivateKeyJwt(string privateKeyBase64)` | Importe une JWK RSA privée complète >= 2048 bits ; conserve son `kid`, dérive la partie publique. |
+| `WithBase64PrivateKeyJwt(IResourceBuilder<ParameterResource> privateKey, string publicJwk)` | Paramètre secret différé et JWK publique correspondante ; seule la partie publique est enregistrée dans l'IdP. |
 | `WithPrivateKeyJwt(string privateKeyPem)` | Importe une clé privée RSA PEM >= 2048 bits ; calcule JWK et `kid`. |
 | `WithPrivateKeyJwt(IResourceBuilder<ParameterResource> privateKey, string publicJwk)` | Paramètre secret différé et JWK RSA public >= 2048 bits avec `kid`. La paire doit correspondre ; pas de comparaison privée/publique pendant l'enregistrement. |
 | `WithRedirectUri(EndpointReference endpoint, string path)` | Ajoute un callback de connexion, client interactif uniquement. |
@@ -90,14 +90,14 @@ L'authentification commence à `none`. Les méthodes de secret la fixent à `cli
 | `AuthenticationMethod` | `string` | `none`, `client_secret_post`, `private_key_jwt`. |
 | `ClientSecret` | `IResourceBuilder<ParameterResource>?` | Référence de secret, sinon null. |
 | `PrivateKeyPem` | `IResourceBuilder<ParameterResource>?` | Référence de clé privée, sinon null. |
-| `PrivateKeyBase64` | `IResourceBuilder<ParameterResource>?` | Depuis `0.1.0-alpha.2` : référence secrète de JWK privée Base64, exclusive avec PEM. |
+| `PrivateKeyBase64` | `IResourceBuilder<ParameterResource>?` | Référence secrète de JWK privée Base64, exclusive avec PEM. |
 | `KeyId` | `string?` | `kid` pour un client JWT. |
 | `PublicJwk` | `string?` | JWK public enregistré côté IDP. |
 | `UsePkce` | `bool` | Vrai par défaut ; pertinent pour authorization code. |
 | `GrantType` | `string` | Depuis `11.1.0` : `authorization_code` ou `client_credentials`. |
 | `RegisteredRedirectUris` | `IReadOnlyList<ReferenceExpression>` | Depuis `11.1.0` : callbacks de connexion différés, dans l'ordre de déclaration. |
 | `Scopes` | `IReadOnlyCollection<string>` | Scopes autorisés. |
-| `TokenExchangeAudience` | `string?` | Depuis `0.1.0-alpha.2` : audience unique des règles d'échange, sinon null. |
+| `TokenExchangeAudience` | `string?` | Audience unique des règles d'échange, sinon null. |
 
 Ces propriétés sont consultables ; les enregistrements se modifient par les méthodes fluides. Les URI de déconnexion ne sont pas exposées.
 
@@ -126,10 +126,10 @@ Les chemins `:` sont convertis en `__`. Les méthodes de projection ajoutent `Wa
 | `AuthenticationMethod` | `string` | `"none"`. |
 | `ClientSecret` | `string?` | `null`. |
 | `PrivateKeyPem` | `string?` | `null`. |
-| `PrivateKeyBase64` | `string?` | Depuis `0.1.0-alpha.2` : `null` ; `Base64(UTF8(JSON JWK privée))`, exclusif avec PEM. |
+| `PrivateKeyBase64` | `string?` | `null` ; `Base64(UTF8(JSON JWK privée))`, exclusif avec PEM. |
 | `KeyId` | `string?` | `null`. |
 | `Scopes` | `string` | `""`, scopes séparés par des espaces. |
-| `TokenExchangeAudience` | `string?` | Depuis `0.1.0-alpha.2` : `null` ; renseigné par la projection standard si l'audience d'échange est unique. |
+| `TokenExchangeAudience` | `string?` | `null` ; renseigné par la projection standard si l'audience d'échange est unique. |
 
 Le binding ne valide pas automatiquement les champs et ne configure aucun handler. Le helper vérifie les éléments dont il a besoin au moment de signer.
 
@@ -177,7 +177,7 @@ Pas de cache de jeton utilisateur, de contexte HTTP ou de token échangé dans l
 | `ClientCredentialsHandlerOptions.BackchannelTimeout` | Budget de la découverte et de la demande de jeton, tentatives comprises ; 30 s par défaut. Dépassé : `TimeoutException`. |
 | `ClientCredentialsHandlerOptions.RefreshBeforeExpiration` | Délai avant l'expiration (`expires_in`) auquel un jeton en cache est renouvelé ; 30 s par défaut. |
 
-Le jeton est mis en cache par client nommé et par scope ; des requêtes simultanées partagent une seule demande. Une réponse 401 de la ressource l'écarte, par exemple après le redémarrage du fournisseur avec une nouvelle clé de signature : la requête suivante en obtient un autre, sans rejouer celle qui a échoué. Une adresse non HTTPS, une origine non autorisée ou un header Authorization préexistant provoquent un échec.
+Le jeton est mis en cache par client nommé et par scope ; des requêtes simultanées partagent une seule demande. Une réponse 401 de la ressource l'écarte : la requête suivante en obtient un autre, sans rejouer celle qui a échoué. Une adresse non HTTPS, une origine non autorisée ou un header Authorization préexistant provoquent un échec.
 
 `ClientCredentials.CreateRequest(IdentityClientOptions client, string tokenEndpoint, string? scope = null, string? issuer = null)` crée la requête `client_credentials` seule, avec des credentials neufs, pour une bibliothèque qui envoie elle-même ses requêtes. La constante `ClientCredentials.GrantType` expose l'identifiant standard.
 

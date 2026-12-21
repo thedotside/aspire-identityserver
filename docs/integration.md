@@ -102,7 +102,7 @@ builder.Services.AddHttpClient("accounting", http =>
         options => options.AllowedOrigins.Add(new Uri("https://accounting.example")));
 ```
 
-Le handler découvre le token endpoint et l'issuer, authentifie le client par sa clé privée ou son secret, puis met le jeton en cache jusqu'à 30 secondes avant son expiration. Des requêtes simultanées partagent une seule demande de jeton, et chaque tentative de cette demande porte une assertion neuve : les handlers de résilience des ServiceDefaults peuvent rester en place. Une réponse 401 de l'API écarte le jeton, par exemple après le redémarrage du fournisseur avec une nouvelle clé de signature ; la requête suivante en obtient un autre. `AllowedOrigins` limite les adresses qui reçoivent le jeton. Une erreur du token endpoint lève `TokenEndpointException`, avec son code OAuth (`invalid_client`, `invalid_scope`…) et sa description. [Sample.Api](../samples/Sample.Api/Program.cs) l'utilise pour appeler une API partenaire.
+Le handler découvre le token endpoint et l'issuer, authentifie le client par sa clé privée ou son secret, puis met le jeton en cache jusqu'à 30 secondes avant son expiration. Des requêtes simultanées partagent une seule demande de jeton, et chaque tentative de cette demande porte une assertion neuve : les handlers de résilience des ServiceDefaults peuvent rester en place. Une réponse 401 de l'API écarte le jeton : la requête suivante en obtient un autre. `AllowedOrigins` limite les adresses qui reçoivent le jeton. Une erreur du token endpoint lève `TokenEndpointException`, avec son code OAuth (`invalid_client`, `invalid_scope`…) et sa description. [Sample.Api](../samples/Sample.Api/Program.cs) l'utilise pour appeler une API partenaire.
 
 Pour appeler une API du même AppHost par son nom logique, autorise l'adresse résolue : la découverte de services des ServiceDefaults remplace `https://api` avant que la requête n'arrive à ce handler. Sans adresse à résoudre, le nom reste tel quel.
 
@@ -146,7 +146,7 @@ Le [guide JWK Base64](jwk-base64.md) détaille les configurations BFF et CC Xp/C
 
 La projection peut alimenter n'importe quelle section lue par un BFF .NET ou ses composants de gestion des tokens. Elle fournit l'authority, le client ID, les scopes et les credentials ; le BFF configure ensuite sa bibliothèque OIDC et ses clients sortants.
 
-Cette alpha n'expose ni `AddDuendeBff()` ni adaptateur automatique pour les options des différentes versions de Duende BFF. Une clé PEM injectée ne suffit pas à activer les assertions dans cette bibliothèque. Configure ses points d'extension appropriés, y compris pour PAR s'il est actif.
+Les packages n'exposent ni `AddDuendeBff()` ni adaptateur automatique pour les options des différentes versions de Duende BFF. Une clé PEM injectée ne suffit pas à activer les assertions dans cette bibliothèque. Configure ses points d'extension appropriés, y compris pour PAR s'il est actif.
 
 Les exemples exécutés dans ce dépôt utilisent le handler OIDC ASP.NET Core standard. Ils ne constituent pas une validation d'intégration avec un package Duende BFF.
 

@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Développement](developpement.md) · [Installation](demarrage.md)
 
-Un tag SemVer sans préfixe déclenche la publication des cinq packages sous l'organisation NuGet **TheDotSide**. Par exemple, `11.0.0` publie la version NuGet stable `11.0.0` ; un suffixe comme `-rc.1` désigne une préversion.
+Un tag SemVer sans préfixe déclenche la publication des cinq packages sous l'organisation NuGet **TheDotSide**. Par exemple, le tag `11.6.0` publie la version stable `11.6.0` ; un suffixe comme `-rc.1` désigne une préversion.
 
 ## Versions stables et compatibilité
 
@@ -12,20 +12,30 @@ La famille majeure suit la version .NET qui motive sa sortie, mais la liste des 
 
 À partir des versions stables, un correctif corrige un défaut sans rupture de l'API publique, une version mineure ajoute des fonctionnalités compatibles et une rupture exige une version majeure accompagnée d'un guide de migration. Les fonctionnalités internes du moteur Duende suivent la politique de leur éditeur. Le périmètre reste le développement et les tests locaux, avec une mémoire réinitialisée au redémarrage.
 
-`11.1.0` ajoute les packages Authentication et Testing et passe au contrat Hosting/Runtime 4. Mets Hosting et les packages facultatifs à la même version. Runtime suit transitivement Hosting. Avec Central Package Management, modifie `Directory.Packages.props`. Depuis alpha.4 ou une version antérieure, applique aussi les migrations du [changelog](../CHANGELOG.md) avant de redémarrer et de reconnecter les utilisateurs.
+Le [tableau de migration](compatibilite-dotnet.md#migrer-dune-version-à-lautre) donne le contrat Hosting/Runtime et le plancher Aspire de chaque version.
 
 ## Publier depuis main
 
-Après fusion des changements dans `main` et réussite de la CI, date l'entrée de la version dans le [CHANGELOG](../CHANGELOG.md) (`## 11.0.0 - 2026-11-12`) : le workflow refuse un tag sans entrée datée. Exemple de commandes pour la version publiée `11.0.0` :
+1. Vérifie que la CI du dernier commit de `main` a réussi et que l'entrée `Unreleased` du [CHANGELOG](../CHANGELOG.md) décrit tout ce qui change pour un consommateur.
+2. Ouvre une PR `chore(release): prepare <version>` qui date cette entrée (`## <version> - AAAA-MM-JJ`), puis fais-la fusionner. Le workflow refuse un tag sans entrée datée.
+3. Pose un tag annoté sur le commit obtenu dans `main` :
 
-```powershell
-git switch main
-git pull --ff-only
-git tag -a 11.0.0 -m "Release 11.0.0: stable local OAuth/OIDC integration for .NET 10 and .NET 11"
-git push origin 11.0.0
-```
+   ```powershell
+   git switch main
+   git pull --ff-only
+   git tag -a <version> -m "Release <version>: <summary>"
+   git push origin <version>
+   ```
 
-Juste après la publication, passe `Version` de [Directory.Build.props](../Directory.Build.props) à la version suivante, avec une entrée `Unreleased` dans le CHANGELOG. La CI des branches refuse une version déjà présente sur nuget.org : les archives d'une branche ne peuvent donc pas porter une version publiée. Tant que ce changement n'est pas fusionné, toutes les PR échouent, celles de Renovate comprises : fais-le en premier. Une panne réseau vers nuget.org ne produit qu'un avertissement.
+4. Suis le workflow [`publish-nuget`](../.github/workflows/publish.yml) jusqu'à la fin du job `publish`.
+5. Ouvre aussitôt une PR `chore: start <version suivante> development`, et fais-la fusionner avant toute autre :
+   - dans les propriétés MSBuild, `Version` passe à la version suivante et `PackageValidationBaselineVersion` à la version publiée ;
+   - le CHANGELOG reçoit une entrée `## <version suivante> - Unreleased` ;
+   - la doc donne la version suivante aux endroits que `pwsh eng/check-docs.ps1` signale ;
+   - `dotnet restore --force-evaluate` met à jour les fichiers `packages.lock.json`.
+6. Crée la release GitHub du tag, marquée « Latest » : thème de la version, nouveautés, migration, liens des cinq packages. La [release 11.4.0](https://github.com/thedotside/aspire-identityserver/releases/tag/11.4.0) sert de modèle.
+
+L'étape 5 passe avant toute autre PR, car la CI des branches refuse une version déjà présente sur nuget.org : les archives d'une branche ne peuvent pas porter une version publiée. Tant que ce changement n'est pas fusionné, toutes les PR échouent, celles de Renovate comprises. Une panne réseau vers nuget.org ne produit qu'un avertissement.
 
 Choisis un nouveau numéro à chaque publication. Les tags acceptent `X.Y.Z` et `X.Y.Z-prerelease`, sans `v`, sans zéros de tête dans les nombres et sans métadonnées `+build`. Les préversions peuvent contenir plusieurs identifiants, comme `0.2.0-rc.1`.
 
@@ -65,33 +75,29 @@ Dans les variables Actions du dépôt GitHub, `NUGET_USER` contient le nom du **
 
 Le job de publication possède `contents: read`, `actions: read` pour récupérer les archives, et `id-token: write`. L'action `NuGet/login`, épinglée par SHA, échange le jeton GitHub contre une clé NuGet temporaire immédiatement avant l'envoi. Aucune clé NuGet permanente n'est stockée dans le dépôt ou dans les secrets Actions.
 
-Pour un dépôt privé, NuGet peut afficher une politique temporairement active pendant sept jours. Une première publication réussie permet son activation durable. La politique reste liée au compte qui l'a créée et à son appartenance à l'organisation.
+La politique reste liée au compte qui l'a créée et à son appartenance à l'organisation.
 
 Références officielles : [Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing), [action NuGet/login](https://github.com/NuGet/login), [organisations NuGet](https://learn.microsoft.com/en-us/nuget/nuget-org/organizations-on-nuget-org).
 
 ## Protéger la publication
 
-Sans protection, quiconque a le droit d'écriture sur le dépôt peut publier sous **TheDotSide** en poussant un tag. Le workflow fait déjà sa part : le job `publish` s'exécute dans l'environnement GitHub `nuget`, et toutes les actions sont épinglées par SHA, avec leur version en commentaire, tenues à jour par Renovate (`helpers:pinGitHubActionDigests`). Le reste se règle dans les paramètres, par un administrateur :
+Sans protection, quiconque a le droit d'écriture sur le dépôt peut publier sous **TheDotSide** en poussant un tag. Le workflow exécute le job `publish` dans l'environnement GitHub `nuget`, et toutes les actions sont épinglées par SHA, avec leur version en commentaire, tenues à jour par Renovate (`helpers:pinGitHubActionDigests`). Le reste se règle dans les paramètres, par un administrateur :
 
-1. **Environnement `nuget`** (Settings → Environments) : relecteurs requis, et règle de déploiement limitée aux tags `[0-9]*.[0-9]*.[0-9]*`. Le premier lancement crée l'environnement sans protection s'il n'existe pas encore : configure-le avant le prochain tag.
-2. **Politique NuGet** : renseigne `nuget` dans le champ Environment de la politique Trusted Publishing, ci-dessus.
-3. **Règles sur `main` et sur les tags** (rulesets) : PR obligatoire et CI verte pour `main`, création de tags de version réservée aux mainteneurs. GitHub ne les applique pas à un dépôt privé du plan gratuit : ce point dépend du choix de rendre le dépôt public ou de changer de plan.
-4. **Jeton Renovate** : `RENOVATE_TOKEN` peut aujourd'hui écrire sur le contenu et les workflows, donc sur `main`. Une règle de PR obligatoire sur `main`, ou l'application Mend Renovate, limiterait ce jeton aux branches de PR. Ce choix documenté est à rediscuter.
+1. **Règles sur `main`** (ruleset) : historique linéaire, fusion en squash ou rebase, PR approuvée, discussions résolues, et `verify (ubuntu-latest)`, `verify (windows-latest)` et `commits` réussis sur une branche à jour.
+2. **Règles sur les tags** (ruleset) : créer, déplacer ou supprimer un tag est réservé aux mainteneurs.
+3. **Environnement `nuget`** (Settings → Environments) : seuls les tags `[0-9]*.[0-9]*.[0-9]*` y déploient. Y ajouter des relecteurs requis imposerait une approbation entre `verify` et `publish`.
+4. **Politique NuGet** : garde `nuget` dans le champ Environment de la politique Trusted Publishing, ci-dessus.
+5. **Jeton Renovate** : `RENOVATE_TOKEN` peut écrire sur le contenu et les workflows, et Renovate fusionne ses PR avec lui. L'application Mend Renovate, ou un jeton limité aux branches de PR, laisserait cette fusion à une personne. Ce choix est à rediscuter.
 
 ## Vérifier une version publiée
 
-Packages NuGet de la version `11.1.0`.
+Les cinq packages sont sur nuget.org : [Hosting](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Hosting), [Runtime](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Runtime), [Client](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Client), [Authentication](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Authentication) et [Testing](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Testing).
 
-- [Hosting](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Hosting/11.1.0)
-- [Runtime](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Runtime/11.1.0)
-- [Client](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Client/11.1.0)
-- [Authentication](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Authentication/11.1.0)
-- [Testing](https://www.nuget.org/packages/TheDotSide.Aspire.IdentityServer.Testing/11.1.0)
-
-Pour relancer la vérification sans source locale, utilise `eng/package-smoke.ps1` depuis une copie de travail du tag `11.1.0` afin de retrouver son plancher Aspire.
+Pour relancer la vérification sans source locale, utilise `eng/package-smoke.ps1` depuis une copie de travail du tag, afin de retrouver son plancher Aspire :
 
 ```powershell
-pwsh eng/package-smoke.ps1 -Version 11.1.0 -FromNuGet
+git switch --detach <version>
+pwsh eng/package-smoke.ps1 -Version <version> -FromNuGet
 ```
 
 ## Réserver le préfixe TheDotSide.
