@@ -87,4 +87,6 @@ runs:
       shell: pwsh
       env:
         RELEASE_VERSION: ${{ inputs.version }}
+        # Keeps the AppHosts from booting WSL, see the Test step of pipelines/build.
+        ASPIRE_CONTAINER_RUNTIME: docker
       run: pwsh eng/package-smoke.ps1 -Version $env:RELEASE_VERSION -FromNuGet

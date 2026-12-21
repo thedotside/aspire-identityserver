@@ -153,6 +153,8 @@ La CI tourne sur `windows-latest` et `ubuntu-latest`, avec un délai maximal de 
 
 Sur le runner Windows temporaire, le certificat public est exporté puis approuvé dans `LocalMachine/Root`, et la confiance est vérifiée sans fenêtre interactive. Sur Linux, il rejoint le magasin système d'OpenSSL et la base NSS lue par Chromium. Ce traitement CI ne doit pas être nécessaire pour lancer les exemples sur un poste où le certificat a déjà été approuvé.
 
+Les étapes qui démarrent un AppHost fixent `ASPIRE_CONTAINER_RUNTIME=docker`. Sans ce réglage, Aspire 17 interroge aussi `wslc` à chaque démarrage, même sans conteneur, ce qui peut démarrer une machine virtuelle WSL. Sur certains runners Windows de GitHub, toute la machine se fige alors : le job s'arrête à son délai maximal, sans journal ni archive. GitHub [suit ce défaut](https://github.com/actions/runner-images/issues/14938), et Aspire [applique le même réglage à sa propre CI](https://github.com/microsoft/aspire/pull/21608).
+
 Le workflow de CI ne publie pas sur NuGet. Un [workflow distinct](../.github/workflows/publish.yml) publie à partir d'un tag SemVer, après sa propre validation complète. Il reprend les étapes de `pipelines/build`, récupère leurs archives dans `pipelines/publish`, puis vérifie leur installation depuis nuget.org. Consulte [le guide de publication](publication.md) pour la configuration OIDC et la procédure par tag.
 
 La présence d'une archive GitHub Actions ne signifie pas que le package existe sur nuget.org. Vérifie séparément le résultat du run et celui d'une publication.
@@ -208,6 +210,7 @@ Cette checklist n'affirme pas qu'une publication a été effectuée. Les identit
 | `The HTTPS health check of '…' rejects the development certificate` | Même cause, détectée au démarrage des tests distribués ; approuver le certificat puis relancer. |
 | `The sample AppHost did not become healthy before the startup timeout` | Lire l'état, les contrôles de santé et les journaux de chaque ressource joints au message. |
 | Confirmation de certificat bloquée dans la CI | Vérifier l'étape `Prepare HTTPS` du workflow et utiliser son traitement non interactif sur le runner Windows temporaire. |
+| Job Windows hébergé par GitHub figé jusqu'à son délai maximal, sans journal | Aspire 17 interroge `wslc`, ce qui peut démarrer une machine virtuelle WSL. Fixer `ASPIRE_CONTAINER_RUNTIME=docker` dans l'environnement du job ; Docker n'a pas besoin de tourner si l'AppHost ne déclare aucun conteneur. |
 | `Executable doesn't exist` pour Chromium | Exécuter le script Playwright généré après `dotnet build`, avec `install chromium`. |
 | `must use declared API scopes` | Déclarer les scopes sur une ressource du même IDP ; vérifier leur casse. |
 | `Machine client ... requires authentication and API scopes only` | Ajouter une méthode de credentials ; retirer les scopes d'identité du client machine. |

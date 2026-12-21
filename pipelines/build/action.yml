@@ -112,12 +112,21 @@ runs:
         if ($LASTEXITCODE -ne 0) { throw 'Could not install Chromium.' }
     - name: Test
       shell: pwsh
+      env:
+        # Without a runtime, every AppHost start also queries WSL's wslc, which can boot a
+        # virtual machine. Some hosted Windows runners then freeze as a whole and lose their logs:
+        # https://github.com/microsoft/aspire/pull/21608
+        # https://github.com/actions/runner-images/issues/14938
+        ASPIRE_CONTAINER_RUNTIME: docker
       run: dotnet test --no-build --report-trx --results-directory artifacts/test-results --hangdump --hangdump-timeout 5m
     - name: Pack
       shell: pwsh
       run: pwsh eng/pack.ps1 -Version $env:PACKAGE_VERSION
     - name: Verify packages in independent consumers
       shell: pwsh
+      env:
+        # Same reason as for the tests: the consumers start AppHosts.
+        ASPIRE_CONTAINER_RUNTIME: docker
       run: pwsh eng/package-smoke.ps1 -Version $env:PACKAGE_VERSION
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
