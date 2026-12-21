@@ -160,13 +160,14 @@ public static class IdentityServerExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
         subjectId ??= $"{server.Resource.Name}:{username}";
         if (
+            // The sign-in page looks a username up ignoring case.
             server.Resource.Users.Any(u =>
-                string.Equals(u.Username, username, StringComparison.Ordinal)
+                string.Equals(u.Username, username, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(u.SubjectId, subjectId, StringComparison.Ordinal)
             )
         )
             throw new ArgumentException(
-                "Test usernames and subject IDs must be unique within an identity provider.",
+                "Test usernames, ignoring case, and subject IDs must be unique within an identity provider.",
                 nameof(username)
             );
         var secret = server
