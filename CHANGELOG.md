@@ -4,6 +4,7 @@
 
 - The provider loads the newest copy of an assembly that both its folder and the shared framework ship. On `net10.0`, a restored package newer than the framework, such as OpenTelemetry 1.21.0 and its `System.Diagnostics.DiagnosticSource` 11, no longer stops it at startup.
 - `WithTestUser` and `AddTestUser` refuse a username that differs from another one only by case: the sign-in page looks usernames up ignoring case, so the second user could never sign in.
+- The client handlers report an answer of the provider that is not JSON, or whose fields have another type, as an `HttpRequestException`, like other invalid answers.
 
 ### Dependencies
 
