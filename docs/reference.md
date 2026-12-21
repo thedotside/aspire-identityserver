@@ -205,7 +205,7 @@ Extensions de `DistributedApplication`, dans l'espace de noms `Aspire.Hosting.Te
 | `GetIdentityClientOptionsAsync(string provider, string clientId, CancellationToken cancellationToken = default)` | `IdentityClientOptions` avec credentials résolus, comme la projection standard. |
 | `IdentityTokens` | `AccessToken`, `TokenType`, `IdToken`, `RefreshToken`, `Scope`, `ExpiresIn`. |
 
-Un nom inconnu ou un client du mauvais type lève `ArgumentException` ; une erreur du token endpoint, `HttpRequestException`.
+Un nom inconnu ou un client du mauvais type lève `ArgumentException`. Un refus du token endpoint lève [`TokenEndpointException`](#httpclient-nommé-et-client-credentials), avec le statut HTTP et le code OAuth ; avant `11.6.1`, une simple `HttpRequestException`.
 
 ## Réglages fixes du runtime
 

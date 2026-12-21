@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Aspire.Hosting.Testing;
+using Aspire.IdentityServer.Client;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Aspire.IdentityServer.Tests;
@@ -102,6 +104,16 @@ public sealed class TestingHelpersTests(AppFixture fixture)
         await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
             fixture.App.GetClientCredentialsTokensAsync("idp-a", "web")
         );
+    }
+
+    [Test]
+    public async Task A_refused_token_request_carries_the_oauth_error()
+    {
+        var error = await Assert.ThrowsExactlyAsync<TokenEndpointException>(() =>
+            fixture.App.GetClientCredentialsTokensAsync("idp-a", "worker", "orders.write")
+        );
+        await Assert.That(error!.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(error.Error).IsEqualTo("invalid_scope");
     }
 
     [Test]
