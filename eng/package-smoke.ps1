@@ -1,8 +1,8 @@
-param([string]$Version, [switch]$FromNuGet, [ValidateSet('net10.0', 'net11.0')][string]$TargetFramework)
+param([string]$Version, [switch]$FromNuGet, [ValidateSet('net10.0', 'net11.0')][string]$TargetFramework, [switch]$KeepConsumers)
 $ErrorActionPreference = 'Stop'
 if (!$TargetFramework) {
     foreach ($framework in @('net10.0', 'net11.0')) {
-        & $PSCommandPath -Version $Version -FromNuGet:$FromNuGet -TargetFramework $framework
+        & $PSCommandPath -Version $Version -FromNuGet:$FromNuGet -TargetFramework $framework -KeepConsumers:$KeepConsumers
     }
     return
 }
@@ -116,7 +116,8 @@ try {
     if ($restoredLibraries -match '^Aspire\.IdentityServer\.(Hosting|Runtime|Client)/') {
         throw 'The consumer still depends on an old IdentityServer package identifier.'
     }
-    dotnet build --no-restore
+    # A build server would keep a file of this folder open after the build.
+    dotnet build --no-restore --disable-build-servers
     if ($LASTEXITCODE -ne 0) { throw 'Package consumer build failed.' }
     # The provider folder holds only the Runtime closure, with a deps.json of its own.
     $runtime = Join-Path $consumer "bin/Debug/$TargetFramework/identityserver"
@@ -186,7 +187,7 @@ foreach (var token in new[] { machine.AccessToken, user.AccessToken })
 Console.WriteLine("PACKAGE_TEST_CONSUMER_OK: a test project started the packaged provider through DistributedApplicationTestingBuilder, obtained client and user tokens with the Testing package and validated them with the Authentication package.");
 '@ | Set-Content (Join-Path $tests 'Program.cs')
     # The AppHost is already built: rebuilding it from this restore loses its reference assembly.
-    dotnet build (Join-Path $tests 'ConsumerTests.csproj') --packages (Join-Path $consumer 'packages') -p:BuildProjectReferences=false
+    dotnet build (Join-Path $tests 'ConsumerTests.csproj') --packages (Join-Path $consumer 'packages') -p:BuildProjectReferences=false --disable-build-servers
     if ($LASTEXITCODE -ne 0) { throw 'Test consumer build failed.' }
     if (!(Test-Path (Join-Path $tests "bin/Debug/$TargetFramework/identityserver/Aspire.IdentityServer.Server.dll"))) {
         throw 'The test project did not receive the provider folder.'
@@ -223,5 +224,17 @@ Console.WriteLine("PACKAGE_TEST_CONSUMER_OK: a test project started the packaged
     } finally { $env:DOTNET_ENVIRONMENT = $previousEnvironment }
     $testOutput | Write-Output
     if ($testResult -ne 0 -or !($testOutput -match 'PACKAGE_TEST_CONSUMER_OK:')) { throw 'Test consumer failed.' }
-    Write-Host "Verified independent consumers ($TargetFramework): $consumer and $tests"
-} finally { Pop-Location }
+    Write-Host "Verified independent consumers ($TargetFramework)."
+} finally {
+    Pop-Location
+    # Each run restores its own copy of every package, about 700 MB: remove it after a failure too.
+    # Aspire's orchestrator leaves the folder a second or two after the AppHost, and Windows
+    # refuses to remove a folder in use: try again for a few seconds.
+    foreach ($folder in @($consumer, "$consumer-tests") | Where-Object { Test-Path $_ }) {
+        for ($attempt = 0; !$KeepConsumers -and $attempt -lt 10 -and (Test-Path $folder); $attempt++) {
+            if ($attempt) { Start-Sleep -Seconds 1 }
+            Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        if (Test-Path $folder) { Write-Host "Not removed: $folder" }
+    }
+}
