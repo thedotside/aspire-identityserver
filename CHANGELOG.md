@@ -6,6 +6,10 @@
 
 - Update the Aspire AppHost tooling and testing packages to 17.0.2.
 
+### Security
+
+- Require YamlDotNet 18.1.2 in Hosting to address [CVE-2026-142212](https://github.com/advisories/GHSA-r5w3-c3gf-w53h).
+
 ## 11.6.0 - 2026-12-16
 
 - An exchange policy can copy selected claims from the validated source access token to literal JSON keys inside `act`. It can omit the top-level `sub` to match another provider's claim layout, with `typ: aspire-token-exchange+jwt`. The default exchange is unchanged.
