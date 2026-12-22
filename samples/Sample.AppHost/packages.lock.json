@@ -82,9 +82,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.359, )",
-        "resolved": "3.0.359",
-        "contentHash": "CBaezvN539ze4Sdr357ulqInzj5KpEWLNNDy+OGwLFPD64MWzG0cxylnuHteoTyFZd/97d8o8NB7qsxIfJL6TA=="
+        "requested": "[3.0.360, )",
+        "resolved": "3.0.360",
+        "contentHash": "9v2Nb2lpxBKjvgngZgS9Zftx0U+aNoBGRE8aqT076YTrIZGDbYd8OrNPEIAu8g47DFaWwjD7gweFN1EoX5BE7A=="
       },
       "AspNetCore.HealthChecks.Uris": {
         "type": "Transitive",
@@ -1036,9 +1036,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.359, )",
-        "resolved": "3.0.359",
-        "contentHash": "CBaezvN539ze4Sdr357ulqInzj5KpEWLNNDy+OGwLFPD64MWzG0cxylnuHteoTyFZd/97d8o8NB7qsxIfJL6TA=="
+        "requested": "[3.0.360, )",
+        "resolved": "3.0.360",
+        "contentHash": "9v2Nb2lpxBKjvgngZgS9Zftx0U+aNoBGRE8aqT076YTrIZGDbYd8OrNPEIAu8g47DFaWwjD7gweFN1EoX5BE7A=="
       },
       "AspNetCore.HealthChecks.Uris": {
         "type": "Transitive",
