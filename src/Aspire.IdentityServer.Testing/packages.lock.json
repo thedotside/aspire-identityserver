@@ -723,7 +723,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.7.0, )",
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.7.1, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
@@ -1474,7 +1474,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.7.0, )",
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.7.1, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
