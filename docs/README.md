@@ -1,6 +1,6 @@
 # Documentation Aspire IdentityServer
 
-Cette documentation décrit le paramétrage de la version `11.6.1`, sur .NET 10 et .NET 11 et Aspire 17.0.0 ou ultérieur.
+Cette documentation décrit le paramétrage de la version `11.7.0`, sur .NET 10 et .NET 11 et Aspire 17.0.0 ou ultérieur.
 
 Le [changelog](../CHANGELOG.md) dit ce que chaque version apporte et laquelle est publiée. Consulte la [compatibilité .NET 10 / .NET 11](compatibilite-dotnet.md) pour les frameworks pris en charge et la politique de support de Duende.
 

@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
     <!-- The next unreleased version: bump it right after tagging a release. -->
-    <Version>11.6.1</Version>
+    <Version>11.7.0</Version>
     <!-- The last published version: packing refuses an API break against it. -->
     <PackageValidationBaselineVersion>11.6.0</PackageValidationBaselineVersion>
     <Authors>The Dot Side</Authors>

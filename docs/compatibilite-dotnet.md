@@ -38,7 +38,7 @@ Remplace `net11.0` par `net10.0` pour l'autre cible. À chaque PR, la CI exécut
 
 ## Paquets plus récents que le framework partagé
 
-Un graphe `net10.0` peut restaurer une assembly plus récente que celle de .NET 10 : `System.Diagnostics.DiagnosticSource` 11 avec OpenTelemetry `1.21.0` ou plus récent, ou un paquet `Microsoft.Extensions.*` 11. Depuis `11.6.1`, le fournisseur charge la copie la plus récente, comme toute application .NET.
+Un graphe `net10.0` peut restaurer une assembly plus récente que celle de .NET 10 : `System.Diagnostics.DiagnosticSource` 11 avec OpenTelemetry `1.21.0` ou plus récent, ou un paquet `Microsoft.Extensions.*` 11. Depuis `11.7.0`, le fournisseur charge la copie la plus récente, comme toute application .NET.
 
 Pour une assembly que le framework partagé fournit aussi, les versions précédentes chargeaient toujours la copie du framework. Le fournisseur s'arrêtait alors au démarrage avec une `FileNotFoundException`, et les ressources qui l'attendaient restaient en `Waiting`. Mets `Hosting` à jour et retire toute cible MSBuild ajoutée pour contourner ce problème.
 

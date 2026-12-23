@@ -1,6 +1,6 @@
 # 0001 — Dossier runtime du fournisseur
 
-Statut : accepté. Proposé le 31 octobre 2026, livré dans `0.1.0-alpha.3`, stable depuis `10.0.0`. Révisé le 21 décembre 2026 : depuis `11.6.1`, le build écrit un `deps.json` limité à la fermeture.
+Statut : accepté. Proposé le 31 octobre 2026, livré dans `0.1.0-alpha.3`, stable depuis `10.0.0`. Révisé le 21 décembre 2026 : depuis `11.7.0`, le build écrit un `deps.json` limité à la fermeture.
 
 ## Contexte
 
