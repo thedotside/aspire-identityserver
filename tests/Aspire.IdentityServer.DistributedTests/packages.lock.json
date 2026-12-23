@@ -1009,7 +1009,7 @@
         "dependencies": {
           "Aspire.Hosting.AppHost": "[17.0.2, )",
           "Aspire.Hosting.Dotnet": "[17.0.2, )",
-          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.6.1, )"
+          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.7.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -1025,7 +1025,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.6.1, )",
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.7.0, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
@@ -1043,8 +1043,8 @@
       "TheDotSide.Aspire.IdentityServer.Testing": {
         "type": "Project",
         "dependencies": {
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.6.1, )",
-          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.6.1, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.7.0, )",
+          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.7.0, )"
         }
       },
       "Aspire.Hosting": {
@@ -2132,7 +2132,7 @@
         "dependencies": {
           "Aspire.Hosting.AppHost": "[17.0.2, )",
           "Aspire.Hosting.Dotnet": "[17.0.2, )",
-          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.6.1, )"
+          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.7.0, )"
         }
       },
       "TheDotSide.Aspire.IdentityServer.Client": {
@@ -2148,7 +2148,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.0, )",
-          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.6.1, )",
+          "TheDotSide.Aspire.IdentityServer.Runtime": "[11.7.0, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
@@ -2166,8 +2166,8 @@
       "TheDotSide.Aspire.IdentityServer.Testing": {
         "type": "Project",
         "dependencies": {
-          "TheDotSide.Aspire.IdentityServer.Client": "[11.6.1, )",
-          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.6.1, )"
+          "TheDotSide.Aspire.IdentityServer.Client": "[11.7.0, )",
+          "TheDotSide.Aspire.IdentityServer.Hosting": "[11.7.0, )"
         }
       },
       "Aspire.Hosting": {

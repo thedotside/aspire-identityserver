@@ -6,7 +6,7 @@ Le package facultatif `TheDotSide.Aspire.IdentityServer.Testing` aide les projet
 
 ```xml
 <PackageReference Include="Aspire.Hosting.Testing" Version="17.0.0" />
-<PackageReference Include="TheDotSide.Aspire.IdentityServer.Testing" Version="11.6.1" />
+<PackageReference Include="TheDotSide.Aspire.IdentityServer.Testing" Version="11.7.0" />
 ```
 
 Les extensions sont dans l'espace de noms `Aspire.Hosting.Testing`, déjà importé par ces tests. Elles s'appliquent à une `DistributedApplication` démarrée, après que le fournisseur est sain.
@@ -72,7 +72,7 @@ var ada = await app.GetSignUpTokensAsync(
 
 `GetClientCredentialsTokensAsync(provider, clientId, scope?)` demande un jeton `client_credentials`. `GetIdentityClientOptionsAsync(provider, clientId)` retourne les `IdentityClientOptions` du client, avec ses credentials résolus, comme la projection standard les fournit : pratique pour configurer un `HttpClient` de test avec `AddClientCredentialsHandler` ou `AddTokenExchangeHandler`.
 
-Un nom de fournisseur, de client ou d'utilisateur inconnu, ou un client du mauvais type, lève `ArgumentException`. Un refus du token endpoint lève `TokenEndpointException`, dérivée d'`HttpRequestException`. Sa propriété `Error` porte le code OAuth : un test peut ainsi vérifier un refus, par exemple `invalid_scope` pour un scope que le client n'a pas. Avant `11.6.1`, seul le message d'une `HttpRequestException` portait ce code.
+Un nom de fournisseur, de client ou d'utilisateur inconnu, ou un client du mauvais type, lève `ArgumentException`. Un refus du token endpoint lève `TokenEndpointException`, dérivée d'`HttpRequestException`. Sa propriété `Error` porte le code OAuth : un test peut ainsi vérifier un refus, par exemple `invalid_scope` pour un scope que le client n'a pas. Avant `11.7.0`, seul le message d'une `HttpRequestException` portait ce code.
 
 ## Limites
 

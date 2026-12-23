@@ -105,7 +105,7 @@ Pour une solution indépendante sans Central Package Management, voici le modèl
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageReference Include="TheDotSide.Aspire.IdentityServer.Hosting" Version="11.6.1" />
+    <PackageReference Include="TheDotSide.Aspire.IdentityServer.Hosting" Version="11.7.0" />
   </ItemGroup>
 </Project>
 ```

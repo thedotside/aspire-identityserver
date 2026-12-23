@@ -11,7 +11,7 @@ The helpers extend a started `DistributedApplication`, in the namespace `Aspire.
 
 - `IdentityTokens` holds `AccessToken`, `IdToken`, `RefreshToken` (with `offline_access`), `Scope`, `TokenType` and `ExpiresIn`.
 - Without `scope`, the request asks for every scope of the client.
-- A wrong name, or a client of the other type, throws `ArgumentException`. A refused token request throws `TokenEndpointException`, whose `Error` holds the OAuth code; the packages before 11.6.1 throw a plain `HttpRequestException` here.
+- A wrong name, or a client of the other type, throws `ArgumentException`. A refused token request throws `TokenEndpointException`, whose `Error` holds the OAuth code; the packages before 11.7.0 throw a plain `HttpRequestException` here.
 
 ## One AppHost for all the tests
 
